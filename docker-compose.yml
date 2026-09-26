@@ -26,6 +26,7 @@ services:
       # The password for the Settings page. Without it, anyone on the network
       # can read the Wi-Fi password and change the settings.
       # WEATHER_CAL_PASSWORD: "${WEATHER_CAL_PASSWORD}"
+      LOCATION: "Berlin"         # Optional: override location
       SERVER_PORT: "8080"      # Optional: override port
       # A token for a private firmware repository. Keep it out of config.yaml.
       # CLIENT_FIRMWARE_SOURCE_TOKEN: "${CLIENT_FIRMWARE_SOURCE_TOKEN}"
