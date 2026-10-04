@@ -5,12 +5,14 @@ service with the registered mock, Chromium with a fake renderer, and the
 views' output dirs with a temp dir. What is left is exactly the wiring in
 main(): config -> validate -> pages -> source -> DisplayServer.run(once).
 """
+import datetime as dt
 import logging.config
 import sys
 
 import pytest
 from flask import Flask
 import yaml
+from epd_server.source import DataSource
 from PIL import Image
 
 from maps import MapFetchError
@@ -35,6 +37,20 @@ class FakeRenderer:
         return Image.new("RGB", (width, height), (180, 180, 180))
 
 
+class StubCalendarSource(DataSource):
+    instances = []
+
+    def __init__(self, **kwargs):
+        self.kwargs = kwargs
+        StubCalendarSource.instances.append(self)
+
+    def datasets(self):
+        today = dt.datetime.now(self.kwargs["tz"])
+        event = {"summary": "Stub appointment", "start": today, "end": today,
+                 "all_day": False, "multi_day": False}
+        return {"calendar_events": lambda: [event]}
+
+
 @pytest.fixture
 def project_dir(tmp_path, monkeypatch):
     config = {
@@ -52,6 +68,8 @@ def project_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "cwd", str(tmp_path))
     monkeypatch.setattr(server, "create_provider", lambda name, **keys: name)
     monkeypatch.setattr(server, "MapCache", StubMap)
+    monkeypatch.setattr(server, "GoogleCalendarSource", StubCalendarSource)
+    StubCalendarSource.instances.clear()
     monkeypatch.setattr(logging.config, "fileConfig", lambda *a, **k: None)
     monkeypatch.setattr("epd_server.page.ChromiumRenderer", FakeRenderer)
     monkeypatch.setattr(views.page, "HTML_DIR", str(tmp_path / "html"))
@@ -201,3 +219,23 @@ def test_main_exits_on_bad_config(project_dir, caplog):
         server.main()
     assert "display.schedule names ['nope.png']" in caplog.text
     assert not (project_dir / "out").exists()
+
+
+def test_without_a_calendar_block_no_events_are_drawn_and_no_source_is_built(project_dir):
+    server.main()
+    assert StubCalendarSource.instances == []
+    assert "day-events" not in (project_dir / "html" / "today.html").read_text()
+
+
+def test_calendar_block_adds_events_to_the_pages(project_dir):
+    cfg = yaml.safe_load((project_dir / "config.yaml").read_text())
+    cfg["calendar"] = {"service_account": "svc.json", "calendar_ids": ["a@example.com"],
+                       "max_events": 4}
+    (project_dir / "config.yaml").write_text(yaml.safe_dump(cfg))
+    server.main()
+
+    (source,) = StubCalendarSource.instances
+    assert source.kwargs["calendar_ids"] == ["a@example.com"]
+    assert source.kwargs["service_account_file"] == str(project_dir / "svc.json")
+    assert str(source.kwargs["tz"]) == "Europe/Dublin"
+    assert "Stub appointment" in (project_dir / "html" / "today.html").read_text()

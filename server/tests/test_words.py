@@ -38,6 +38,13 @@ def test_classic_terms():
     assert (CLASSIC["kmh"], CLASSIC["hours"], CLASSIC["uv_medium"]) == ("kph", "hours", "Med")
 
 
+def test_classic_event_words():
+    assert CLASSIC["all_day"] == "All day"
+    assert CLASSIC.until(dt.date(2026, 11, 13)) == "until Fri 13 Nov"
+    assert CLASSIC.more(3) == "+3 more"
+    assert CLASSIC.clock(dt.datetime(2026, 11, 13, 9, 5)) == "09:05"
+
+
 def test_skyline_tomorrow():
     assert SKYLINE.tomorrow(dt.date(2026, 11, 14)) == "Tomorrow, Saturday 14"
 
@@ -55,10 +62,15 @@ OTHER = replace(
             "novembre", "décembre"),
     months_short=("janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"),
     patterns={**CLASSIC.patterns, "date_long": "{weekday} {day} {month}", "rain": "{value} % de pluie",
-              "percent": "{value} %", "hour": "{hour} h"},
+              "percent": "{value} %", "hour": "{hour} h", "until": "jusqu'à {weekday_short} {day} {month_short}",
+              "more": "+{count} de plus"},
     terms={**CLASSIC.terms, "hours": "heures", "uv_low": "Faible", "uv_medium": "Moyen", "uv_high": "Élevé",
-           "kmh": "km/h"},
+           "kmh": "km/h", "all_day": "Toute la journée"},
 )
+
+
+EVENT = {"summary": "Piano", "start": dt.datetime(2026, 11, 13, 16), "end": dt.datetime(2026, 11, 15, 17),
+         "all_day": False, "multi_day": True}
 
 
 @pytest.mark.parametrize("page_type", PAGE_TYPES)
@@ -67,13 +79,16 @@ def test_every_page_takes_its_words_from_the_list(page_type):
         weather = create("mock", location="Cork", num_hours=6, metric=True)
         data = {name: fetch() for name, fetch in weather.datasets().items()}
         data["map_url"] = "map.png"
+        data["calendar_events"] = [EVENT]
         page = page_class("classic", page_type)(825, 1200, words=OTHER)
         page.template(**{k: data[k] for k in page.requires})
     soup = BeautifulSoup(str(page.airium), "html.parser")
     for phrase in soup.select("#day-phrase"):     # the provider's own words, not the theme's
         phrase.decompose()
     text = soup.get_text(" ")
-    for english in ("Friday", "November", "rain", "hours", "kph", " Low", " Med", "High", "am ", "pm "):
+    for english in ("Friday", "November", "rain", "hours", "kph", " Low", " Med", "High", "am ", "pm ", "until", "All day"):
         assert english not in text, f"{page_type} shows {english!r}"
     expected = {"today": "Vendredi 13 novembre", "current": "9 h · Vendredi 13", "hourly": "km/h", "daily": "VEN", "tomorrow": "Samedi 14 novembre"}
     assert expected[page_type] in text
+    if page_type in ("today", "tomorrow"):
+        assert "jusqu'à Dim 15 nov" in text

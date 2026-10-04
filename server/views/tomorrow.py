@@ -2,11 +2,13 @@ import datetime as dt
 
 from epd_server.page import SkipPage
 
+from gcal.events import events_on
+
 from .simplified import SimplifiedPage
 
 
 class TomorrowPage(SimplifiedPage):
-    requires = ("map_url", "daily_forecasts")
+    requires = ("map_url", "daily_forecasts", "calendar_events")
 
     def __init__(self, *geometry, **kwargs):
         super().__init__(*geometry, **kwargs)
@@ -25,4 +27,8 @@ class TomorrowPage(SimplifiedPage):
             forecast = self.pick_tomorrow(kwargs["daily_forecasts"])
         if forecast is None:
             raise SkipPage("no forecast entry for tomorrow in daily_forecasts")
-        super().template(map_url=self.picture_url(kwargs), forecast=forecast)
+        super().template(
+            map_url=self.picture_url(kwargs),
+            forecast=forecast,
+            events=events_on(kwargs.get("calendar_events", []), forecast["dt"].date()),
+        )

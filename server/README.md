@@ -35,6 +35,9 @@ cp config.example.yaml config.yaml
 | `google.apikey` | – (required for `google`) | The Google API key, for the map. |
 | `google.staticmaps_mapid` | – (required for `google`) | The map ID, for the map's style. |
 | `geoapify.apikey` | – (required for `geoapify`) | The Geoapify API key, for the map. |
+| `calendar.service_account` | – | Optional. The path to a Google service account JSON key, relative to `config.yaml`. Setting `calendar` shows events on the today and tomorrow pages. |
+| `calendar.calendar_ids` | – (required when `calendar` is set) | The calendars to read. Share each with the service account's email address. |
+| `calendar.max_events` | `5` | Events listed per page before `+N more`. |
 | `location` | – (required) | The place to show, such as `Dublin` or `Cork,IE`. Pages name it by the part before any comma: `Cork,IE` shows Cork. |
 | `pages.today.theme`, `.current.theme`, `.hourly.theme`, `.daily.theme`, `.tomorrow.theme` | `classic` | The page's layout and its words: `classic` or `skyline`, on any page. Skyline has no picture, so the photos, map and picture size below do not apply to it. Set in the [Pages](#pages) editor. |
 | `pages.<page>.photos` | – | The page's own photos, by id, one each day in this order. Without it, the page shows its map. Set in the [Pages](#pages) editor. |

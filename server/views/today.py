@@ -1,9 +1,11 @@
 import datetime as dt
+from gcal.events import events_on
+
 from .simplified import SimplifiedPage
 
 
 class TodayPage(SimplifiedPage):
-    requires = ("map_url", "daily_summary")
+    requires = ("map_url", "daily_summary", "calendar_events")
 
     def __init__(self, *geometry, **kwargs):
         super().__init__(*geometry, **kwargs)
@@ -13,10 +15,12 @@ class TodayPage(SimplifiedPage):
         ds = kwargs["daily_summary"]
         temp = ds["temperature"]
 
+        today = dt.datetime.now()
         super().template(
             map_url=self.picture_url(kwargs),
+            events=events_on(kwargs.get("calendar_events", []), today.date()),
             forecast={
-                "dt": dt.datetime.now(),
+                "dt": today,
                 "icon": ds["icon"],
                 "temperature": {
                     "unit": temp["unit"],

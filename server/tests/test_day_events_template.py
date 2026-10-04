@@ -1,0 +1,109 @@
+"""The events list on the today and tomorrow pages."""
+import datetime as dt
+from zoneinfo import ZoneInfo
+
+from bs4 import BeautifulSoup
+from freezegun import freeze_time
+
+from gcal.events import parse_event
+from tests.html import one
+from views.today import TodayPage
+from views.tomorrow import TomorrowPage
+from weather.mock.mock import MockWeatherService
+
+WIDTH, HEIGHT = 825, 1200
+MAP_URL = "https://example.test/staticmap"
+BERLIN = ZoneInfo("Europe/Berlin")
+
+
+def timed(summary, start, end):
+    return parse_event(
+        {"summary": summary, "start": {"dateTime": start}, "end": {"dateTime": end}}, BERLIN)
+
+
+def all_day(summary, start, end):
+    return parse_event(
+        {"summary": summary, "start": {"date": start}, "end": {"date": end}}, BERLIN)
+
+
+TODAY_EVENTS = [
+    all_day("Public holiday", "2026-05-21", "2026-05-22"),
+    timed("Dentist", "2026-05-21T09:30:00+02:00", "2026-05-21T10:15:00+02:00"),
+    timed("Piano <b>lesson</b>", "2026-05-21T16:00:00+02:00", "2026-05-21T17:00:00+02:00"),
+]
+TOMORROW_EVENTS = [timed("Dinner", "2026-05-22T19:00:00+02:00", "2026-05-22T21:00:00+02:00")]
+
+
+def render_today(events=None, **page_kwargs):
+    with freeze_time("2026-05-21 09:00:00"):
+        summary = MockWeatherService(metric=True).get_daily_summary()
+        page = TodayPage(WIDTH, HEIGHT, **page_kwargs)
+        kwargs = {} if events is None else {"calendar_events": events}
+        page.template(map_url=MAP_URL, daily_summary=summary, **kwargs)
+        return BeautifulSoup(str(page.airium), "html.parser")
+
+
+def render_tomorrow(events):
+    with freeze_time("2026-05-21 09:00:00"):
+        forecasts = MockWeatherService(metric=True).get_5day_forecast()
+        page = TomorrowPage(WIDTH, HEIGHT)
+        page.template(map_url=MAP_URL, daily_forecasts=forecasts, calendar_events=events)
+        return BeautifulSoup(str(page.airium), "html.parser")
+
+
+def test_today_page_requires_calendar_events():
+    assert "calendar_events" in TodayPage.requires
+    assert "calendar_events" in TomorrowPage.requires
+
+
+def test_today_page_lists_only_todays_events():
+    soup = render_today(TODAY_EVENTS + TOMORROW_EVENTS)
+    titles = [t.get_text() for t in soup.select("#day-events .event-title")]
+    assert titles == ["Public holiday", "Dentist", "Piano <b>lesson</b>"]
+
+
+def test_event_times_are_24_hour_and_all_day_events_say_so():
+    soup = render_today(TODAY_EVENTS)
+    times = [t.get_text() for t in soup.select("#day-events .event-time")]
+    assert times == ["All day", "09:30", "16:00"]
+
+
+def test_event_titles_are_escaped():
+    soup = render_today(TODAY_EVENTS)
+    assert soup.select("#day-events b") == []
+
+
+def test_no_events_block_when_nothing_is_on():
+    assert render_today([]).find(id="day-events") is None
+    assert render_today(TOMORROW_EVENTS).find(id="day-events") is None
+
+
+def test_page_renders_without_a_calendar_events_dataset():
+    assert render_today(None).find(id="day-events") is None
+
+
+def test_events_beyond_the_cap_are_summarised():
+    soup = render_today(TODAY_EVENTS, max_events=2)
+    assert len(soup.select("#day-events .day-event")) == 2
+    assert one(soup, id="day-events-more").get_text() == "+1 more"
+
+
+def test_no_more_line_when_everything_fits():
+    assert render_today(TODAY_EVENTS, max_events=3).find(id="day-events-more") is None
+
+
+def test_multi_day_event_says_when_it_ends():
+    trip = all_day("Trip", "2026-05-20", "2026-05-24")
+    soup = render_today([trip])
+    assert one(soup, class_="event-until").get_text() == "until Sat 23 May"
+
+
+def test_single_day_event_has_no_until():
+    assert render_today(TODAY_EVENTS).find(class_="event-until") is None
+
+
+def test_tomorrow_page_lists_only_tomorrows_events():
+    soup = render_tomorrow(TODAY_EVENTS + TOMORROW_EVENTS)
+    titles = [t.get_text() for t in soup.select("#day-events .event-title")]
+    assert titles == ["Dinner"]
+    assert [t.get_text() for t in soup.select("#day-events .event-time")] == ["19:00"]

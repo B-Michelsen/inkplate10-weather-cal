@@ -20,7 +20,9 @@ import logging.config
 import yaml
 from views.themes import DEFAULT_THEME, PAGE_TYPES, THEMES, page_class, picture_box
 from views.page import PICTURES
+from views.simplified import SimplifiedPage
 from battery_reminder import RemindingLogStore
+from gcal.events import GoogleCalendarSource
 from maps import MAP_PROVIDERS, MapCache, StaticMapSource, create_provider
 from photos import PhotoSource, PhotoStore, photos_blueprint
 from page_settings import LivePages, pages_blueprint
@@ -32,7 +34,7 @@ from epd_server.config import (ConfigError, CoreConfig, get_prop, get_prop_by_ke
                                load_yaml, parse_network)
 from epd_server.login import Login, guard
 from epd_server.page import SkipPage
-from epd_server.source import CompositeSource
+from epd_server.source import CompositeSource, StaticSource
 from epd_server.settings_page import settings_blueprint
 from mod_loader import ModError, load_mods
 from settings_page import DEFAULT_DISPLAY, NETWORK_KEYS, PASSWORD_ENV, SITE, check_config, form_with_mods
@@ -117,6 +119,9 @@ class ServerConfig:
     google_apikey: str | None   # set when map_provider is google
     staticmaps_mapid: str | None
     geoapify_apikey: str | None  # set when map_provider is geoapify
+    calendar_service_account: str | None  # absolute path, or None when no calendar block
+    calendar_ids: list  # calendar IDs; empty when no calendar block
+    calendar_max_events: int
     location: str
     pictures: dict[str, str]  # page name -> one of PICTURES
     page_themes: dict[str, str]  # page type -> a theme in views.themes.THEMES
@@ -132,7 +137,7 @@ def load_settings(config: dict) -> ServerConfig:
 
     The generic blocks (server, image, mqtt, display, debug) are
     validated by epd_server.config.load_core_config. This function adds the
-    keys only this project has (weather, map, google, geoapify, location).
+    keys only this project has (weather, map, google, geoapify, calendar, location).
 
     Raises:
         ConfigError, KeyError: a value is wrong, or a required key is absent.
@@ -186,6 +191,30 @@ def load_settings(config: dict) -> ServerConfig:
     if not isinstance(location, str):
         raise ConfigError(f"location must be a place name, in quotes if it is a number (got {location!r})")
     location = location.strip()
+
+    # ---- calendar (optional) ----
+    calendar_service_account = get_prop_by_keys(
+        config, "calendar", "service_account", required=False, default=None
+    )
+    calendar_ids = get_prop_by_keys(
+        config, "calendar", "calendar_ids", required=False, default=None
+    )
+    if calendar_service_account is None and calendar_ids is None:
+        calendar_ids = []
+    else:
+        calendar_service_account = os.path.join(cwd, get_prop_by_keys(
+            config, "calendar", "service_account", required=True
+        ))
+        calendar_ids = get_prop_by_keys(config, "calendar", "calendar_ids", required=True)
+        if (not isinstance(calendar_ids, list) or not calendar_ids
+                or not all(isinstance(i, str) and i for i in calendar_ids)):
+            raise ConfigError("calendar.calendar_ids must be a non-empty list of calendar IDs")
+    calendar_max_events = get_prop_by_keys(config, "calendar", "max_events", default=5)
+    if (not isinstance(calendar_max_events, int) or isinstance(calendar_max_events, bool)
+            or calendar_max_events < 1):
+        raise ConfigError(
+            f"calendar.max_events must be a positive integer (got {calendar_max_events!r})"
+        )
 
     # ---- picture: the map or today's photo, for each page ----
     pictures = get_prop(config, "picture", required=False, default=None) or {}
@@ -266,6 +295,9 @@ def load_settings(config: dict) -> ServerConfig:
         google_apikey=google_apikey,
         staticmaps_mapid=staticmaps_mapid,
         geoapify_apikey=geoapify_apikey,
+        calendar_service_account=calendar_service_account,
+        calendar_ids=calendar_ids,
+        calendar_max_events=calendar_max_events,
         location=location,
         pictures={page: pictures.get(page, "map") for page in PAGE_NAMES},
         page_themes=page_themes,
@@ -362,18 +394,30 @@ def main():
         now = picture_box(theme, name, image.inner_width, image.inner_height, picture_size(settings, name))
         return now and (now, picture_box(theme, name, image.inner_width, image.inner_height))
 
-    def make_page(name: str, settings):
+    def page_of(name: str, settings, picture: str):
         theme = settings.page_themes[name]
-        return page_class(theme, name)(**geometry, picture="photos" if name in photo_pages else "map",
-                                       words=THEMES[theme].words, place=place_name(settings.location),
-                                       **sizes(settings, name))
+        cls = page_class(theme, name)
+        events = {"max_events": settings.calendar_max_events} if issubclass(cls, SimplifiedPage) else {}
+        return cls(**geometry, picture=picture, words=THEMES[theme].words, place=place_name(settings.location),
+                   **sizes(settings, name), **events)
+
+    def make_page(name: str, settings):
+        return page_of(name, settings, "photos" if name in photo_pages else "map")
 
     pages = [make_page(name, cfg) for name in PAGE_TYPES]
     photo_store = PhotoStore(os.path.join(cwd, "data", "photos"))
     # Each fetches at the first render that needs it, after the server is up.
     # Each page declares what it needs in Page.requires.
     photo_source = PhotoSource(photo_store, page_sets=lambda: photo_pages, boxes=boxes)
-    sources = [StaticMapSource(map_cache, cfg.location), weather_svc, photo_source]
+    if cfg.calendar_ids:
+        calendar_src = GoogleCalendarSource(
+            calendar_ids=cfg.calendar_ids,
+            tz=cfg.core.server.timezone,
+            service_account_file=cfg.calendar_service_account,
+        )
+    else:
+        calendar_src = StaticSource(calendar_events=[])
+    sources = [StaticMapSource(map_cache, cfg.location), weather_svc, photo_source, calendar_src]
     try:
         mods = load_mods(os.path.join(cwd, "mods"), os.path.join(cwd, "data", "mods"), config, geometry, pages, sources)
     except ModError as exc:
@@ -440,13 +484,12 @@ def main():
     def page_html(name: str, sample: bool) -> str:
         """The page's HTML for the editor, with the editor's addresses for its pictures."""
         settings = running["cfg"]
-        theme = settings.page_themes[name]
-        page = page_class(theme, name)(**geometry, picture="photos", words=THEMES[theme].words,
-                                       place=place_name(settings.location), **sizes(settings, name))
+        page = page_of(name, settings, "photos")
         if sample:
-            data = _create_weather_service("mock", location=settings.location,
-                                           num_hours=settings.num_hourly_forecasts or 6,
-                                           metric=settings.weather_metric).datasets()
+            data = {**_create_weather_service("mock", location=settings.location,
+                                              num_hours=settings.num_hourly_forecasts or 6,
+                                              metric=settings.weather_metric).datasets(),
+                    **StaticSource(calendar_events=[]).datasets()}
         else:
             data = CompositeSource(*sources).datasets()
         try:

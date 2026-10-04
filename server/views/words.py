@@ -57,6 +57,18 @@ class Words:
         """Such as "36% rain"."""
         return self.patterns["rain"].format(value=value)
 
+    def clock(self, when: dt.datetime) -> str:
+        """Such as "09:05"."""
+        return f"{when.hour:02d}:{when.minute:02d}"
+
+    def until(self, when: dt.date) -> str:
+        """Such as "until Fri 13 Nov"."""
+        return self._fill("until", when)
+
+    def more(self, count: int) -> str:
+        """Such as "+3 more"."""
+        return self.patterns["more"].format(count=count)
+
     def tomorrow(self, when: dt.date) -> str:
         """Such as "Tomorrow, Saturday 14"."""
         return self._fill("tomorrow", when)
@@ -77,9 +89,11 @@ CLASSIC = Words(
         "hour_and_day": "{time} · {weekday} {day}",
         "percent": "{value}%",
         "rain": "{value}% rain",
+        "until": "until {weekday_short} {day} {month_short}",
+        "more": "+{count} more",
     },
     terms={
-        "am": "am", "pm": "pm",
+        "am": "am", "pm": "pm", "all_day": "All day",
         "hours": "hours",
         "uv_low": "Low", "uv_medium": "Med", "uv_high": "High",
         "kmh": "kph", "mph": "mph",

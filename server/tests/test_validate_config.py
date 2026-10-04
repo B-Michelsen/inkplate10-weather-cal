@@ -274,3 +274,67 @@ def test_a_bad_picture_size_is_a_clear_error(themes, words, caplog):
 @pytest.mark.parametrize("location, name", [("Cork,IE", "Cork"), ("Cork", "Cork"), ("New York, US", "New York")])
 def test_pages_show_the_place_before_any_comma(location, name):
     assert place_name(location) == name
+
+
+def with_calendar(**overrides):
+    c = base()
+    c["calendar"] = {"service_account": "service.json", "calendar_ids": ["a@example.com"], **overrides}
+    return c
+
+
+def test_calendar_is_off_without_a_calendar_block():
+    cfg = validate_config(base())
+    assert cfg.calendar_service_account is None
+    assert cfg.calendar_ids == []
+
+
+def test_calendar_block_is_read_with_defaults():
+    cfg = validate_config(with_calendar())
+    assert cfg.calendar_service_account.endswith("/service.json")
+    assert cfg.calendar_ids == ["a@example.com"]
+    assert cfg.calendar_max_events == 5
+
+
+def test_calendar_service_account_is_resolved_against_the_server_directory():
+    import server
+    cfg = validate_config(with_calendar(service_account="keys/svc.json"))
+    assert cfg.calendar_service_account == f"{server.cwd}/keys/svc.json"
+
+
+def test_calendar_absolute_service_account_is_kept():
+    cfg = validate_config(with_calendar(service_account="/run/secrets/svc.json"))
+    assert cfg.calendar_service_account == "/run/secrets/svc.json"
+
+
+def test_calendar_max_events_is_configurable():
+    assert validate_config(with_calendar(max_events=3)).calendar_max_events == 3
+
+
+def test_calendar_without_service_account_exits(caplog):
+    c = with_calendar()
+    del c["calendar"]["service_account"]
+    with pytest.raises(SystemExit):
+        validate_config(c)
+    assert "calendar.service_account not in config but is required" in caplog.text
+
+
+def test_calendar_without_calendar_ids_exits(caplog):
+    c = with_calendar()
+    del c["calendar"]["calendar_ids"]
+    with pytest.raises(SystemExit):
+        validate_config(c)
+    assert "calendar.calendar_ids not in config but is required" in caplog.text
+
+
+@pytest.mark.parametrize("ids", [[], "a@example.com", [1], [""]])
+def test_calendar_ids_must_be_a_list_of_names(ids, caplog):
+    with pytest.raises(SystemExit):
+        validate_config(with_calendar(calendar_ids=ids))
+    assert "calendar.calendar_ids must be a non-empty list of calendar IDs" in caplog.text
+
+
+@pytest.mark.parametrize("n", [0, -1, "many"])
+def test_calendar_max_events_must_be_a_positive_integer(n, caplog):
+    with pytest.raises(SystemExit):
+        validate_config(with_calendar(max_events=n))
+    assert "calendar.max_events must be a positive integer" in caplog.text

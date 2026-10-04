@@ -45,6 +45,16 @@ map:
 google:
   apikey: XXXX
   staticmaps_mapid: XXXX
+# Optional. Lists today's and tomorrow's events on today.png and tomorrow.png.
+# Share each calendar with the service account's email address, and put the
+# account's JSON key at service_account (relative to this file).
+# calendar:
+#   service_account: service.json
+#   calendar_ids:
+#     - you@example.com
+#     - xxxxxxxx@group.calendar.google.com
+#   # Events listed per page before "+N more". Defaults to 5.
+#   max_events: 5
 location: Dublin
 image:
   # Final generated PNG width (pixels).

@@ -79,7 +79,7 @@ def test_the_previewer_draws_its_own_page_with_the_given_picture(tmp_path, weath
     html_dir.mkdir()
     for cls in server.PAGES.values():
         monkeypatch.setattr(cls, "__init__", _with_html_dir(cls.__init__, str(html_dir)))
-    preview = server.page_previewer({"width": 825, "height": 1200}, [StaticSource(map_url="map.png"), weather],
+    preview = server.page_previewer({"width": 825, "height": 1200}, [StaticSource(map_url="map.png", calendar_events=[]), weather],
                                     str(tmp_path / "previews"), renderer=FakeRenderer())
     png = preview("today", "file:///pictures/today.png")
     assert png.startswith(b"\x89PNG")

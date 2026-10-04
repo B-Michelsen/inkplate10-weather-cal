@@ -1,9 +1,12 @@
+from html import escape
+
 from airium import Airium
 from .page import Page
 
 
 class SimplifiedPage(Page):
-    def __init__(self, *geometry, **kwargs):
+    def __init__(self, *geometry, max_events=5, **kwargs):
+        self.max_events = max_events
         super().__init__("simplified", *geometry, **kwargs)
 
     def template(self, **kwargs):
@@ -12,6 +15,7 @@ class SimplifiedPage(Page):
 
         map_url = kwargs["map_url"]
         forecast = kwargs["forecast"]
+        events = kwargs.get("events", [])
 
         forecast_dt = forecast["dt"]
         temp_unit = forecast["temperature"]["unit"]
@@ -62,5 +66,19 @@ class SimplifiedPage(Page):
                                         a.img(src="icon/raindrops.png", klass="day-rain-prob-icon")
                                         a.span(_t=self.words.rain(rain_prob))
 
+                                if events:
+                                    self._events_list(a, events)
 
-
+    def _events_list(self, a, events):
+        shown = events[: self.max_events]
+        with a.ul(id="day-events"):
+            for event in shown:
+                with a.li(klass="day-event"):
+                    time_text = self.words["all_day"] if event["all_day"] else self.words.clock(event["start"])
+                    a.span(klass="event-time", _t=time_text)
+                    a.span(klass="event-title", _t=escape(event["summary"]))
+                    if event["multi_day"]:
+                        end = event["end"]
+                        a.span(klass="event-until", _t=self.words.until(end))
+            if len(events) > len(shown):
+                a.li(id="day-events-more", _t=self.words.more(len(events) - len(shown)))

@@ -100,6 +100,9 @@ workspace.code-workspace
 # local config (copy from server/config.example.yaml — contains API keys)
 server/config.yaml
 
+# Google service account key for the calendar (grants access to private calendars)
+server/service.json
+
 # local firmware defaults (copy from src/defaults.example.cpp — contains WiFi credentials)
 src/defaults.cpp
 
