@@ -3,13 +3,6 @@ FROM python:3.13-slim-bookworm
 ARG SERVER_VERSION=dev
 ARG SERVER_COMMIT_SHA=
 
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1 \
-    CHROME_BIN=/usr/bin/chromium \
-    SERVER_VERSION=${SERVER_VERSION} \
-    SERVER_COMMIT_SHA=${SERVER_COMMIT_SHA}
-
 RUN apt-get update && apt-get install --no-install-recommends -y \
         chromium \
         chromium-driver \
@@ -22,6 +15,14 @@ WORKDIR /app
 
 COPY requirements.txt ./
 RUN pip install --upgrade pip setuptools wheel && pip install -r requirements.txt
+
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    CHROME_BIN=/usr/bin/chromium \
+    SERVER_VERSION=${SERVER_VERSION} \
+    SERVER_COMMIT_SHA=${SERVER_COMMIT_SHA}
 
 COPY . /app
 # Seed the runtime config from the example so the image is runnable with
