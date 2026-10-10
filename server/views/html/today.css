@@ -1,0 +1,23 @@
+/* Today page: the map fills the page as a faint watermark behind the text */
+
+#map-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  opacity: 0.22;
+}
+
+#map {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: none;
+}
+
+#map-container::after {
+  display: none;
+}

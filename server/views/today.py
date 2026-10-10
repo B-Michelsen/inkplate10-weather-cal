@@ -11,6 +11,8 @@ class TodayPage(SimplifiedPage):
         super().__init__(*geometry, **kwargs)
         self.name = "today"
 
+    stylesheets = ("today.css",)
+
     def template(self, **kwargs):
         ds = kwargs["daily_summary"]
         temp = ds["temperature"]

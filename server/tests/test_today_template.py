@@ -105,3 +105,19 @@ def test_date_shown_in_hero(rendered_html):
     assert "Thursday" in text
     assert "21" in text
     assert "May" in text
+
+
+def test_loads_today_css_last(rendered_html):
+    soup = BeautifulSoup(rendered_html, "html.parser")
+    hrefs = [link["href"] for link in soup.find_all("link", rel="stylesheet")]
+    assert hrefs[-1] == "today.css"
+
+
+def test_today_css_makes_map_a_full_page_watermark():
+    from pathlib import Path
+
+    css = (Path(__file__).parent.parent / "views" / "html" / "today.css").read_text()
+    assert "#map-container" in css
+    assert "height: 100vh" in css
+    assert "opacity" in css
+    assert "object-fit: cover" in css
