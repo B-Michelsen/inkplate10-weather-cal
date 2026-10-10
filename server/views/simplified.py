@@ -7,8 +7,9 @@ from .page import Page
 class SimplifiedPage(Page):
     stylesheets = ()    # loaded after simplified.css
 
-    def __init__(self, *geometry, max_events=5, **kwargs):
+    def __init__(self, *geometry, max_events=5, max_upcoming=4, **kwargs):
         self.max_events = max_events
+        self.max_upcoming = max_upcoming
         super().__init__("simplified", *geometry, **kwargs)
 
     def template(self, **kwargs):
@@ -18,6 +19,7 @@ class SimplifiedPage(Page):
         map_url = kwargs["map_url"]
         forecast = kwargs["forecast"]
         events = kwargs.get("events", [])
+        upcoming = kwargs.get("upcoming", [])
 
         forecast_dt = forecast["dt"]
         temp_unit = forecast["temperature"]["unit"]
@@ -70,8 +72,12 @@ class SimplifiedPage(Page):
                                         a.img(src="icon/raindrops.png", klass="day-rain-prob-icon")
                                         a.span(_t=self.words.rain(rain_prob))
 
-                                if events:
-                                    self._events_list(a, events)
+                                if events or upcoming:
+                                    with a.div(id="day-agenda"):
+                                        if events:
+                                            self._events_list(a, events)
+                                        if upcoming:
+                                            self._upcoming_list(a, upcoming)
 
     def _events_list(self, a, events):
         shown = events[: self.max_events]
@@ -86,3 +92,16 @@ class SimplifiedPage(Page):
                         a.span(klass="event-until", _t=self.words.until(end))
             if len(events) > len(shown):
                 a.li(id="day-events-more", _t=self.words.more(len(events) - len(shown)))
+
+    def _upcoming_list(self, a, upcoming):
+        shown = upcoming[: self.max_upcoming]
+        with a.ul(id="day-upcoming"):
+            for event in shown:
+                start = event["start"]
+                with a.li(klass="day-event"):
+                    a.span(klass="event-time", _t=f"{self.words.weekday_short(start)} {start.day}")
+                    a.span(klass="event-title", _t=escape(event["summary"]))
+                    if not event["all_day"]:
+                        a.span(klass="event-at", _t=self.words.clock(start))
+            if len(upcoming) > len(shown):
+                a.li(id="day-upcoming-more", _t=self.words.more(len(upcoming) - len(shown)))

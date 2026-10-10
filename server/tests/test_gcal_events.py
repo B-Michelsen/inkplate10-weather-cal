@@ -121,9 +121,9 @@ class FakeService:
 NOW = dt.datetime(2026, 10, 5, 14, 0, tzinfo=BERLIN)
 
 
-def make_source(service, calendar_ids=("a", "b")):
+def make_source(service, calendar_ids=("a", "b"), **kwargs):
     return GoogleCalendarSource(
-        calendar_ids=list(calendar_ids), tz=BERLIN, service=service, now=lambda: NOW)
+        calendar_ids=list(calendar_ids), tz=BERLIN, service=service, now=lambda: NOW, **kwargs)
 
 
 def test_source_is_a_datasource_providing_calendar_events():
@@ -194,3 +194,25 @@ def test_local_google_package_does_not_hide_the_auth_libraries():
     pytest.importorskip("googleapiclient")
     import google.api  # noqa: F401  (this project's static maps module)
     import google.oauth2.service_account  # noqa: F401
+
+
+def test_source_looks_the_configured_number_of_days_ahead():
+    service = FakeService({"a": [], "b": []})
+    make_source(service, days=7).datasets()["calendar_events"]()
+    assert {c["timeMax"] for c in service.calls} == {"2026-10-12T00:00:00+02:00"}
+
+
+def test_upcoming_events_start_after_the_day_in_start_order():
+    from gcal.events import parse_event, upcoming_events
+
+    def timed(summary, start):
+        return parse_event({"summary": summary, "start": {"dateTime": start},
+                            "end": {"dateTime": start}}, BERLIN)
+
+    events = [
+        timed("Later", "2026-10-07T09:00:00+02:00"),
+        timed("Today", "2026-10-05T18:00:00+02:00"),
+        timed("Tomorrow", "2026-10-06T08:00:00+02:00"),
+    ]
+    got = upcoming_events(events, dt.date(2026, 10, 5))
+    assert [e["summary"] for e in got] == ["Tomorrow", "Later"]

@@ -34,6 +34,12 @@ TODAY_EVENTS = [
 TOMORROW_EVENTS = [timed("Dinner", "2026-05-22T19:00:00+02:00", "2026-05-22T21:00:00+02:00")]
 
 
+LATER_EVENTS = [
+    timed("Concert", "2026-05-23T20:00:00+02:00", "2026-05-23T22:00:00+02:00"),
+    all_day("Holiday", "2026-05-25", "2026-05-26"),
+]
+
+
 def render_today(events=None, **page_kwargs):
     with freeze_time("2026-05-21 09:00:00"):
         summary = MockWeatherService(metric=True).get_daily_summary()
@@ -107,3 +113,40 @@ def test_tomorrow_page_lists_only_tomorrows_events():
     titles = [t.get_text() for t in soup.select("#day-events .event-title")]
     assert titles == ["Dinner"]
     assert [t.get_text() for t in soup.select("#day-events .event-time")] == ["19:00"]
+
+
+def test_today_page_lists_upcoming_events_below_todays_in_one_agenda():
+    soup = render_today(TODAY_EVENTS + TOMORROW_EVENTS + LATER_EVENTS)
+    agenda = one(soup, id="day-agenda")
+    assert [c.get("id") for c in agenda.find_all(recursive=False)] == [
+        "day-events", "day-upcoming"]
+    titles = [t.get_text() for t in soup.select("#day-upcoming .event-title")]
+    assert titles == ["Dinner", "Concert", "Holiday"]
+
+
+def test_upcoming_events_are_labelled_with_their_day_and_time():
+    soup = render_today(TOMORROW_EVENTS + LATER_EVENTS)
+    days = [t.get_text() for t in soup.select("#day-upcoming .event-time")]
+    assert days == ["Fri 22", "Sat 23", "Mon 25"]
+    ats = [t.get_text() for t in soup.select("#day-upcoming .event-at")]
+    assert ats == ["19:00", "20:00"]
+
+
+def test_upcoming_events_beyond_the_cap_are_summarised():
+    soup = render_today(TOMORROW_EVENTS + LATER_EVENTS, max_upcoming=2)
+    assert len(soup.select("#day-upcoming .day-event")) == 2
+    assert one(soup, id="day-upcoming-more").get_text() == "+1 more"
+
+
+def test_upcoming_block_appears_without_todays_events():
+    soup = render_today(TOMORROW_EVENTS)
+    assert soup.find(id="day-events") is None
+    assert soup.find(id="day-upcoming") is not None
+
+
+def test_no_upcoming_block_when_nothing_is_coming_up():
+    assert render_today(TODAY_EVENTS).find(id="day-upcoming") is None
+
+
+def test_tomorrow_page_has_no_upcoming_block():
+    assert render_tomorrow(TODAY_EVENTS + TOMORROW_EVENTS + LATER_EVENTS).find(id="day-upcoming") is None

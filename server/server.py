@@ -43,6 +43,9 @@ from settings_page import DEFAULT_DISPLAY, NETWORK_KEYS, PASSWORD_ENV, SITE, che
 cwd = os.path.dirname(os.path.realpath(__file__))
 log = logging.getLogger("server")
 
+# Days of calendar events fetched, today included; the today page lists the later ones as upcoming.
+UPCOMING_DAYS = 7
+
 PAGE_NAMES = PAGE_TYPES
 MAP_KINDS = ("classic",)
 PAGES = dict(THEMES[DEFAULT_THEME].pages)
@@ -416,6 +419,7 @@ def main():
             calendar_ids=cfg.calendar_ids,
             tz=cfg.core.server.timezone,
             service_account_file=cfg.calendar_service_account,
+            days=UPCOMING_DAYS,
         )
     else:
         calendar_src = StaticSource(calendar_events=[])

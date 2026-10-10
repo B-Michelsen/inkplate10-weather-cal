@@ -80,13 +80,27 @@
   height: 30px;
 }
 
-#day-events {
+#day-agenda {
   flex: 1 1 auto;
   min-width: 0;
-  margin: 0 0 0 20px;
+  align-self: flex-start;
+  margin: 40px 0 0 20px;
   padding: 0 0 0 30px;
-  border-top: none;
   border-left: 2px solid var(--color-ink);
+}
+
+#day-events,
+#day-upcoming {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: none;
+}
+
+#day-upcoming {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 2px solid var(--color-light);
 }
 
 .day-event {
@@ -98,11 +112,23 @@
   flex: 0 0 90px;
 }
 
-.event-until {
+.event-until,
+.event-at {
   font-size: 20px;
 }
 
-#day-events-more {
+.event-at {
+  flex: 0 0 auto;
+  color: var(--color-dark);
+}
+
+#day-upcoming .day-event {
+  font-size: 22px;
+  color: var(--color-dark);
+}
+
+#day-events-more,
+#day-upcoming-more {
   padding-left: 108px;
   font-size: 20px;
 }

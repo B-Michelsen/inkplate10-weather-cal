@@ -48,6 +48,11 @@ def events_on(events: list[dict], day: dt.date) -> list[dict]:
     return sorted(touching, key=lambda e: (not e["all_day"], e["start"]))
 
 
+def upcoming_events(events: list[dict], day: dt.date) -> list[dict]:
+    """The events starting after ``day``, in start order."""
+    return sorted((e for e in events if e["start"].date() > day), key=lambda e: e["start"])
+
+
 def service_account_client(path: str):
     """A Calendar API client signed in with the service account key at ``path``."""
     from google.oauth2 import service_account
@@ -58,8 +63,8 @@ def service_account_client(path: str):
 
 
 class GoogleCalendarSource(DataSource):
-    """Provides ``calendar_events``: today's and tomorrow's events from every
-    configured calendar, in start order.
+    """Provides ``calendar_events``: the events of the next ``days`` days
+    (today included) from every configured calendar, in start order.
 
     A calendar that cannot be read is logged and skipped, so a calendar
     problem never stops the weather pages from rendering.
@@ -73,8 +78,10 @@ class GoogleCalendarSource(DataSource):
         service_factory: Callable[[], Any] | None = None,
         service_account_file: str | None = None,
         now: Callable[[], dt.datetime] | None = None,
+        days: int = 2,
     ):
         self.calendar_ids = calendar_ids
+        self.days = days
         self.tz = tz
         self._service = service
         self._service_factory = service_factory or (
@@ -93,7 +100,7 @@ class GoogleCalendarSource(DataSource):
     def fetch(self) -> list[dict]:
         today = self._now().astimezone(self.tz).date()
         time_min = _midnight(today, self.tz).isoformat()
-        time_max = _midnight(today + dt.timedelta(days=2), self.tz).isoformat()
+        time_max = _midnight(today + dt.timedelta(days=self.days), self.tz).isoformat()
         try:
             service = self._client()
         except Exception as exc:

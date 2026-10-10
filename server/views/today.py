@@ -1,5 +1,5 @@
 import datetime as dt
-from gcal.events import events_on
+from gcal.events import events_on, upcoming_events
 
 from .simplified import SimplifiedPage
 
@@ -23,9 +23,11 @@ class TodayPage(SimplifiedPage):
         temp = ds["temperature"]
 
         today = dt.datetime.now()
+        calendar_events = kwargs.get("calendar_events", [])
         super().template(
             map_url=self.picture_url(kwargs),
-            events=events_on(kwargs.get("calendar_events", []), today.date()),
+            events=events_on(calendar_events, today.date()),
+            upcoming=upcoming_events(calendar_events, today.date()),
             forecast={
                 "dt": today,
                 "icon": ds["icon"],
