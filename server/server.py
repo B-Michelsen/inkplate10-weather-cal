@@ -21,6 +21,7 @@ import yaml
 from views.themes import DEFAULT_THEME, PAGE_TYPES, THEMES, page_class, picture_box
 from views.page import PICTURES
 from views.simplified import SimplifiedPage
+from views.today import TodayPage, landscape_geometry
 from battery_reminder import RemindingLogStore
 from gcal.events import GoogleCalendarSource
 from maps import MAP_PROVIDERS, MapCache, StaticMapSource, create_provider
@@ -398,7 +399,8 @@ def main():
         theme = settings.page_themes[name]
         cls = page_class(theme, name)
         events = {"max_events": settings.calendar_max_events} if issubclass(cls, SimplifiedPage) else {}
-        return cls(**geometry, picture=picture, words=THEMES[theme].words, place=place_name(settings.location),
+        sideways = dict(zip(geometry, landscape_geometry(*geometry.values()))) if cls is TodayPage else geometry
+        return cls(**sideways, picture=picture, words=THEMES[theme].words, place=place_name(settings.location),
                    **sizes(settings, name), **events)
 
     def make_page(name: str, settings):

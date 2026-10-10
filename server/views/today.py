@@ -4,6 +4,11 @@ from gcal.events import events_on
 from .simplified import SimplifiedPage
 
 
+def landscape_geometry(width, height, inner_width, inner_height, align_x, align_y):
+    """Turn a portrait page geometry into the same panel sideways."""
+    return height, width, inner_height, inner_width, align_x, align_y
+
+
 class TodayPage(SimplifiedPage):
     requires = ("map_url", "daily_summary", "calendar_events")
 

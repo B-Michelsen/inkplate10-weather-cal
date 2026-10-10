@@ -21,3 +21,98 @@
 #map-container::after {
   display: none;
 }
+
+/* ── Landscape layout: hero on the left, events on the right ── */
+#day-body {
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 40px;
+}
+
+#day-hero {
+  flex: 0 0 52%;
+  padding: 0;
+  margin: 0;
+}
+
+#day-icon {
+  width: 200px;
+  height: 200px;
+  margin-bottom: 8px;
+  padding: 10px;
+}
+
+#day-date {
+  font-size: 34px;
+}
+
+#day-temp-main {
+  font-size: 110px;
+  gap: 14px;
+}
+
+#day-temp-lo {
+  font-size: 56px;
+}
+
+#day-temp-hi {
+  font-size: 110px;
+}
+
+#day-phrase {
+  font-size: 26px;
+  padding: 0;
+}
+
+#day-feels-like {
+  font-size: 24px;
+}
+
+#day-rain-prob {
+  font-size: 26px;
+  gap: 10px;
+}
+
+.day-rain-prob-icon {
+  width: 30px;
+  height: 30px;
+}
+
+#day-events {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 0 0 20px;
+  padding: 0 0 0 30px;
+  border-top: none;
+  border-left: 2px solid var(--color-ink);
+}
+
+.day-event {
+  gap: 18px;
+  font-size: 26px;
+}
+
+.event-time {
+  flex: 0 0 90px;
+}
+
+.event-until {
+  font-size: 20px;
+}
+
+#day-events-more {
+  padding-left: 108px;
+  font-size: 20px;
+}
+
+#day-icon-bg {
+  width: 520px;
+  bottom: -15%;
+  left: -6%;
+}
+
+.event-title {
+  flex: 0 1 auto;
+}
