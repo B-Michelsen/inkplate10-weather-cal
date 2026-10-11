@@ -87,8 +87,7 @@ def test_main_once_renders_every_page_and_exits(project_dir, caplog):
         assert (out / f"{name}.png").exists(), f"{name}.png not written"
         assert (project_dir / "html" / f"{name}.html").exists()
         img = Image.open(out / f"{name}.png")
-        expected = (300, 200) if name == "today" else (200, 300)
-        assert img.size == expected and img.mode == "L"
+        assert img.size == (300, 200) and img.mode == "L"
 
     assert "Inkplate Weather Calendar Server version: vtest" in caplog.text
     assert "once: images generated, not starting the server" in caplog.text

@@ -5,8 +5,6 @@ from .page import Page
 
 
 class SimplifiedPage(Page):
-    stylesheets = ()    # loaded after simplified.css
-
     def __init__(self, *geometry, max_events=5, max_upcoming=4, **kwargs):
         self.max_events = max_events
         self.max_upcoming = max_upcoming
@@ -42,8 +40,6 @@ class SimplifiedPage(Page):
                 a.title(_t=self.words["title_today"])
                 a.link(rel="stylesheet", href="styles.css")
                 a.link(rel="stylesheet", href="simplified.css")
-                for sheet in self.stylesheets:
-                    a.link(rel="stylesheet", href=sheet)
 
             with a.body(style=self.layout_css_variables() + self.picture_css_variables()):
                 with a.div(klass="inner-canvas-outer"):

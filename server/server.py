@@ -15,13 +15,13 @@ import json
 import threading
 import argparse
 import dataclasses
+from types import SimpleNamespace
 import logging.config
 
 import yaml
 from views.themes import DEFAULT_THEME, PAGE_TYPES, THEMES, page_class, picture_box
-from views.page import PICTURES
+from views.page import PICTURES, landscape_geometry
 from views.simplified import SimplifiedPage
-from views.today import TodayPage, landscape_geometry
 from battery_reminder import RemindingLogStore
 from gcal.events import GoogleCalendarSource
 from maps import MAP_PROVIDERS, MapCache, StaticMapSource, create_provider
@@ -370,12 +370,13 @@ def main():
         metric=cfg.weather_metric,
     ))
 
-    geometry = cfg.core.image.page_kwargs()
+    portrait = cfg.core.image.page_kwargs()
+    geometry = dict(zip(portrait, landscape_geometry(*portrait.values())))
     photo_pages = {name: cfg.page_photos[name] for name in PAGE_TYPES
                    if cfg.page_photos[name] or (cfg.page_photos[name] is None and cfg.pictures[name] == "photos")}
     running = {"cfg": cfg}      # the settings the pages run on; LivePages replaces them on a save
 
-    image = cfg.core.image
+    image = SimpleNamespace(inner_width=geometry["inner_width"], inner_height=geometry["inner_height"])
 
     def picture_size(settings, name: str):
         """The page's picture size in its theme, as a percent of image.innerHeight, or None."""
@@ -402,8 +403,7 @@ def main():
         theme = settings.page_themes[name]
         cls = page_class(theme, name)
         events = {"max_events": settings.calendar_max_events} if issubclass(cls, SimplifiedPage) else {}
-        sideways = dict(zip(geometry, landscape_geometry(*geometry.values()))) if cls is TodayPage else geometry
-        return cls(**sideways, picture=picture, words=THEMES[theme].words, place=place_name(settings.location),
+        return cls(**geometry, picture=picture, words=THEMES[theme].words, place=place_name(settings.location),
                    **sizes(settings, name), **events)
 
     def make_page(name: str, settings):

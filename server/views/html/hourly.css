@@ -4,8 +4,10 @@
 
 /* ── Forecast table ─────────────────────────────────────────── */
 #bottom-banner {
+  position: relative;
+  z-index: 1;
   width: 99%;
-  height: calc(100% - var(--map-height));
+  height: calc(100% - var(--banner-height));
   box-sizing: border-box;
 }
 

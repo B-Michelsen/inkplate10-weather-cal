@@ -4,13 +4,15 @@
 
 /* ── Daily table container ──────────────────────────────────── */
 #daily-body {
-  padding-top: calc(var(--inner-vh) * 0.5);
-  height: calc(100% - var(--map-height));
+  position: relative;
+  z-index: 1;
+  padding-top: 0;
+  height: calc(100% - var(--banner-height));
   box-sizing: border-box;
 }
 
 #daily-table {
-  width: 90%;
+  width: 96%;
   height: 100%;
   border-collapse: collapse;
   table-layout: fixed;
@@ -170,7 +172,7 @@
 }
 
 .sun-icon {
-  width: calc(var(--inner-vw) * 3.5);
+  width: 2.4vw;
   height: auto;
   display: block;
 }

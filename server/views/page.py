@@ -19,6 +19,11 @@ PNG_DIR = _VIEWS_DIR
 PICTURES = ("map", "photos")
 
 
+def landscape_geometry(width, height, inner_width, inner_height, align_x, align_y):
+    """Turn a portrait page geometry into the same panel sideways."""
+    return height, width, inner_height, inner_width, align_x, align_y
+
+
 class Page(_Page):
     def __init__(self, name, *geometry, picture="map", words: Words = CLASSIC,
                  picture_height: float | None = None, default_picture_height: float | None = None,

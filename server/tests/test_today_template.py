@@ -7,7 +7,8 @@ from bs4 import BeautifulSoup
 from freezegun import freeze_time
 
 from tests.html import attr, one
-from views.today import TodayPage, landscape_geometry
+from views.page import landscape_geometry
+from views.today import TodayPage
 from weather.mock.mock import MockWeatherService
 
 WIDTH = 825
@@ -107,22 +108,6 @@ def test_date_shown_in_hero(rendered_html):
     assert "May" in text
 
 
-def test_loads_today_css_last(rendered_html):
-    soup = BeautifulSoup(rendered_html, "html.parser")
-    hrefs = [link["href"] for link in soup.find_all("link", rel="stylesheet")]
-    assert hrefs[-1] == "today.css"
-
-
-def test_today_css_makes_map_a_full_page_watermark():
-    from pathlib import Path
-
-    css = (Path(__file__).parent.parent / "views" / "html" / "today.css").read_text()
-    assert "#map-container" in css
-    assert "height: 100vh" in css
-    assert "opacity" in css
-    assert "object-fit: cover" in css
-
-
 def test_landscape_geometry_swaps_width_and_height_and_keeps_alignment():
     geometry = (825, 1200, 800, 1100, "left", "top")
     assert landscape_geometry(*geometry) == (1200, 825, 1100, 800, "left", "top")
@@ -135,12 +120,3 @@ def test_landscape_page_declares_landscape_canvas(daily_summary):
     style = attr(one(BeautifulSoup(str(page.airium), "html.parser"), "body"), "style")
     assert "--outer-width:1200px" in style
     assert "--outer-height:825px" in style
-
-
-def test_today_css_lays_hero_and_events_side_by_side():
-    from pathlib import Path
-
-    css = (Path(__file__).parent.parent / "views" / "html" / "today.css").read_text()
-    assert "#day-body" in css
-    assert "display: flex" in css
-    assert "border-left" in css

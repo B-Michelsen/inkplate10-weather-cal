@@ -115,10 +115,7 @@ def _css_number(file, pattern):
     return float(match.group(1))
 
 
-def test_classics_picture_areas_follow_its_css():
-    assert _css_number("simplified.css", r"#map-container \{[^}]*height: var\(--picture-height, calc\(var\(--inner-vw\) \* ([\d.]+)\)\)") / 100 \
-        == pytest.approx(CLASSIC_PICTURE.height)
-    assert _css_number("simplified.css", r"#map \{[^}]*top: ([\d.]+)%") / 100 == CLASSIC_PICTURE.centre
+def test_classics_detail_picture_area_follows_its_css():
     assert _css_number("styles.css", r"--map-height: ([\d.]+)%") / 100 == CLASSIC_DETAIL.height
     assert _css_number("styles.css", r"#map \{[^}]*top: ([\d.]+)%") / 100 == CLASSIC_DETAIL.centre
 

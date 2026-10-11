@@ -1,182 +1,202 @@
-/* ── Day page styles (shared by DayPage and subclasses) ── */
+/* Landscape layout for the today, current and tomorrow pages: the map is a
+   faint watermark over the whole page, the hero is on the left and the
+   agenda on the right. */
 
-/* ── Map wrapper: full-page container so children can be placed by % ── */
 #day-map-wrapper {
   position: relative;
-  height: calc(var(--inner-vh) * 100);
+  height: 100vh;
   overflow: hidden;
 }
 
 #day-icon-bg {
   position: absolute;
-  bottom: calc(100% - var(--inner-vw) * 174.5455);
-  left: -20%;
-  width: calc(var(--inner-vw) * 95);
+  bottom: -15%;
+  left: -6%;
+  width: 520px;
   height: auto;
   opacity: 0.10;
   transform: rotate(15deg);
   pointer-events: none;
-  z-index: 2;
+  z-index: 0;
 }
 
-/* Taller map that bleeds further into the content area. --picture-height is the
-   size set for the page; the content below moves down by --picture-grow. */
 #map-container {
-  height: var(--picture-height, calc(var(--inner-vw) * 60.6061));
-  z-index: 0; /* reset the -1 from styles.css so fade/header stack correctly */
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  opacity: 0.22;
 }
 
 #map {
-  top: 30%;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: none;
 }
 
-/* Fade-to-white at the bottom of the map. A taller picture moves the text down by
-   0.4 of its growth (#day-body) and the fade grows by the other 0.6, so the text
-   keeps its place on the fade whatever the picture's height. */
 #map-container::after {
-  content: '';
+  display: none;
+}
+
+/* ── Hero on the left, agenda on the right ── */
+#day-body {
   position: absolute;
+  top: 0;
   bottom: 0;
   left: 0;
   right: 0;
-  height: calc(var(--inner-vw) * 36.3636 + var(--picture-grow, 0px) * 0.6);
-  background: linear-gradient(to bottom, transparent 0%, var(--color-paper) 100%);
-  pointer-events: none;
-  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: 0 40px;
 }
 
-/* ── Content section ── */
-#day-body {
-  position: absolute;
-  top: calc(13% + var(--picture-grow, 0px) * 0.4);
-  left: 0;
-  right: 0;
-  padding: 0 calc(var(--inner-vw) * 3);
-  z-index: 3;
-}
-
-/* ── Hero: vertical stack – icon → date → temp → phrase ── */
 #day-hero {
-  position: relative;
+  flex: 0 0 52%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: calc(var(--inner-vh) * 1.5) 0 calc(var(--inner-vh) * 1.5) 0;
-  margin-bottom: calc(var(--inner-vh) * 1.5);
+  padding: 0;
+  margin: 0;
   text-align: center;
 }
 
-/* A soft white glow behind the whole block, so it reads over a taller picture. It
-   fades in as the picture grows past the default, full by 30% more height. */
-#day-hero::before {
-  content: '';
-  position: absolute;
-  inset: -12% -8%;
-  background: radial-gradient(ellipse closest-side, var(--color-paper) 55%, transparent 100%);
-  opacity: clamp(0, var(--picture-growth, 0) * 2, 0.6);
-  z-index: -1;
-  pointer-events: none;
+#day-hero:only-child {
+  flex-basis: 100%;
 }
 
 #day-icon {
-  width: calc(var(--inner-vw) * 32);
-  height: calc(var(--inner-vw) * 32);
-  margin-bottom: calc(var(--inner-vh) * 1.5);
-  padding: calc(var(--inner-vw) * 2);
   background: radial-gradient(circle, var(--color-paper) 48%, transparent 70%);
+  width: 200px;
+  height: 200px;
+  margin-bottom: 8px;
+  padding: 10px;
 }
 
 #day-date {
-  font-size: calc(var(--inner-vw) * 4);
+  font-size: 34px;
   font-weight: 600;
   color: var(--color-dark);
-  margin: 0 0 calc(var(--inner-vh) * 0.5) 0;
+  margin: 0 0 4px 0;
   line-height: 1;
 }
 
 #day-temp-main {
-  font-size: calc(var(--inner-vw) * 15);
+  font-size: 110px;
   font-weight: 700;
   line-height: 1;
   margin: 0;
   display: flex;
   align-items: baseline;
-  gap: calc(var(--inner-vw) * 2);
+  gap: 14px;
 }
 
 #day-temp-lo {
-  font-size: calc(var(--inner-vw) * 8);
+  font-size: 56px;
   font-weight: 400;
   color: var(--color-light);
 }
 
 #day-temp-hi {
-  font-size: calc(var(--inner-vw) * 15);
+  font-size: 110px;
   font-weight: 700;
 }
 
 #day-phrase {
-  font-size: calc(var(--inner-vw) * 3.6);
+  font-size: 26px;
   font-weight: 600;
-  margin: calc(var(--inner-vh) * 1.2) 0 0 0;
+  margin: 8px 0 0 0;
   line-height: 1.3;
-  padding: 0 calc(var(--inner-vw) * 2);
+  padding: 0;
+}
+
+#day-feels-like {
+  font-size: 24px;
+  color: var(--color-dark);
+  margin: 4px 0 0 0;
+  line-height: 1;
 }
 
 #day-rain-prob {
-  font-size: calc(var(--inner-vw) * 3.4);
+  font-size: 26px;
   color: var(--color-dark);
-  margin: calc(var(--inner-vh) * 0.8) 0 0 0;
+  margin: 8px 0 0 0;
   line-height: 1;
   display: flex;
   align-items: center;
-  gap: calc(var(--inner-vw) * 1.5);
+  gap: 10px;
 }
 
 .day-rain-prob-icon {
-  width: calc(var(--inner-vw) * 4);
-  height: calc(var(--inner-vw) * 4);
+  width: 30px;
+  height: 30px;
 }
 
+#day-agenda {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: flex-start;
+  margin: 40px 0 0 20px;
+  padding: 0 0 0 30px;
+  border-left: 2px solid var(--color-ink);
+}
 
-
-/* ── Calendar events under the hero ── */
-#day-events {
+#day-events,
+#day-upcoming {
   list-style: none;
-  margin: 1vh 0 0 0;
-  padding: 1.5vh 4vw 0 4vw;
-  border-top: 2px solid var(--color-ink);
+  margin: 0;
+  padding: 0;
+  border-top: none;
+}
+
+#day-upcoming {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 2px solid var(--color-light);
 }
 
 .day-event {
   display: flex;
   align-items: baseline;
-  gap: 3vw;
-  font-size: 3.6vw;
   line-height: 1.5;
+  gap: 18px;
+  font-size: 26px;
 }
 
 .event-time {
-  flex: 0 0 15vw;
   font-weight: 700;
+  flex: 0 0 90px;
+}
+
+.event-until,
+.event-at {
+  font-size: 20px;
+  color: var(--color-dark);
+}
+
+.event-at {
+  flex: 0 0 auto;
+}
+
+#day-upcoming .day-event {
+  font-size: 22px;
+  color: var(--color-dark);
+}
+
+#day-events-more,
+#day-upcoming-more {
+  color: var(--color-dark);
+  padding-left: 108px;
+  font-size: 20px;
 }
 
 .event-title {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.event-until {
-  flex: 0 0 auto;
-  font-size: 3vw;
-  color: var(--color-dark);
-}
-
-#day-events-more {
-  padding-left: 18vw;
-  font-size: 3vw;
-  color: var(--color-dark);
 }
