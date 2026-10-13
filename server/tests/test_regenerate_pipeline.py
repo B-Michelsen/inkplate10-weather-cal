@@ -63,7 +63,7 @@ def test_mock_service_is_a_datasource(weather):
 
 
 def test_every_view_requires_only_what_the_source_provides(weather):
-    provided = set(weather.datasets()) | {"map_url", "photo_urls", "calendar_events"}
+    provided = set(weather.datasets()) | {"map_url", "photo_urls", "calendar_events", "todo_items"}
     for cls in (TodayPage, CurrentPage, HourlyPage, DailyPage, TomorrowPage):
         assert cls.requires, f"{cls.__name__} declares no requires"
         missing = set(cls.requires) - provided
@@ -71,7 +71,7 @@ def test_every_view_requires_only_what_the_source_provides(weather):
 
 
 def test_regenerate_all_renders_every_page(tmp_path, weather, pages):
-    source = CompositeSource(StaticSource(map_url=MAP_URL, calendar_events=[]), weather)
+    source = CompositeSource(StaticSource(map_url=MAP_URL, calendar_events=[], todo_items=[]), weather)
     rendered = regenerate(pages, source)
     names = [p.name for p in rendered]
     # tomorrow may legitimately skip if the mock's 5-day forecast lacks tomorrow
@@ -83,7 +83,7 @@ def test_regenerate_all_renders_every_page(tmp_path, weather, pages):
 
 
 def test_regenerate_one_page_by_filename_touches_only_that_page(tmp_path, weather, pages):
-    source = CompositeSource(StaticSource(map_url=MAP_URL, calendar_events=[]), weather)
+    source = CompositeSource(StaticSource(map_url=MAP_URL, calendar_events=[], todo_items=[]), weather)
     rendered = regenerate(pages, source, only="hourly.png")
     assert [p.name for p in rendered] == ["hourly"]
     assert (tmp_path / "hourly.png").exists()
@@ -108,14 +108,14 @@ def test_tomorrow_page_skips_when_tomorrow_is_missing(tmp_path, pages):
     tomorrow = pages[-1]
     stale = [{"dt": dt.datetime(2000, 1, 1, 12), "icon": "", "temperature": {"unit": "°C", "max": 1},
               "rain_probability": 0}]
-    source = StaticSource(map_url=MAP_URL, calendar_events=[], daily_forecasts=stale)
+    source = StaticSource(map_url=MAP_URL, calendar_events=[], todo_items=[], daily_forecasts=stale)
     assert regenerate([tomorrow], source) == []
     assert not (tmp_path / "tomorrow.png").exists()
 
 
 @pytest.mark.parametrize("dataset, skipped", [("hourly_forecasts", "hourly.png"), ("daily_forecasts", "daily.png")])
 def test_a_page_with_no_forecasts_is_skipped_and_the_others_render(weather, pages, dataset, skipped):
-    data = {**{name: fetch() for name, fetch in weather.datasets().items()}, "map_url": MAP_URL, "calendar_events": [], dataset: []}
+    data = {**{name: fetch() for name, fetch in weather.datasets().items()}, "map_url": MAP_URL, "calendar_events": [], "todo_items": [], dataset: []}
     rendered = {p.png_filename for p in regenerate(pages, StaticSource(**data))}
     expected = {p.png_filename for p in pages} - {skipped}
     if dataset == "daily_forecasts":
@@ -124,7 +124,7 @@ def test_a_page_with_no_forecasts_is_skipped_and_the_others_render(weather, page
 
 
 def test_a_daily_forecast_with_only_past_days_is_skipped(weather, pages):
-    data = {**{name: fetch() for name, fetch in weather.datasets().items()}, "map_url": MAP_URL, "calendar_events": []}
+    data = {**{name: fetch() for name, fetch in weather.datasets().items()}, "map_url": MAP_URL, "calendar_events": [], "todo_items": []}
     long_ago = dt.datetime(2000, 1, 1)
     data["daily_forecasts"] = [{**f, "dt": long_ago} for f in data["daily_forecasts"]]
     rendered = {p.png_filename for p in regenerate(pages, StaticSource(**data))}
@@ -157,7 +157,7 @@ def test_a_page_set_to_photos_shows_the_map_when_there_is_no_photo():
 def test_regenerate_renders_photo_pages_from_the_photo_source(tmp_path, weather, pages):
     pages[0] = TodayPage(WIDTH, HEIGHT, picture="photos")
     pages[0].html_dir, pages[0].png_dir, pages[0].renderer = pages[1].html_dir, pages[1].png_dir, pages[1].renderer
-    source = CompositeSource(StaticSource(map_url=MAP_URL, calendar_events=[], photo_urls={"today": PHOTO_URL}), weather)
+    source = CompositeSource(StaticSource(map_url=MAP_URL, calendar_events=[], todo_items=[], photo_urls={"today": PHOTO_URL}), weather)
     assert "today" in [p.name for p in regenerate(pages, source)]
     assert PHOTO_URL in (tmp_path / "html" / "today.html").read_text()
 
@@ -172,7 +172,7 @@ def test_calendar_events_reach_the_today_page(tmp_path, weather, pages):
         "multi_day": False,
     }
     source = CompositeSource(
-        StaticSource(map_url=MAP_URL, calendar_events=[event]), weather)
+        StaticSource(map_url=MAP_URL, calendar_events=[event], todo_items=[]), weather)
     regenerate(pages[:1], source)
     html = (tmp_path / "html" / "today.html").read_text()
     assert "Dentist" in html and "09:30" in html

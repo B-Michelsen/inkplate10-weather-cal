@@ -5,7 +5,7 @@ from .simplified import SimplifiedPage
 
 
 class TodayPage(SimplifiedPage):
-    requires = ("map_url", "daily_summary", "calendar_events")
+    requires = ("map_url", "daily_summary", "calendar_events", "todo_items")
 
     def __init__(self, *geometry, **kwargs):
         super().__init__(*geometry, **kwargs)
@@ -22,6 +22,7 @@ class TodayPage(SimplifiedPage):
             map_url=self.picture_url(kwargs),
             events=events_on(calendar_events, today.date()),
             upcoming=upcoming_events(calendar_events, today.date()),
+            todo_items=kwargs.get("todo_items", []),
             forecast={
                 "dt": today,
                 "icon": ds["icon"],

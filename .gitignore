@@ -124,8 +124,13 @@ server/firmware/
 *.orig
 *.bak
 
+<<<<<<< HEAD
 # Firmware the release workflow puts into the server image.
 server/builds/
 # The boards' log lines, when the server runs from source.
 server/data/
 server/mods/
+=======
+# Node helper dependencies
+node_modules/
+>>>>>>> b0d5f80 (Show AnyList tasks on the today page)

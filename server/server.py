@@ -24,6 +24,7 @@ from views.page import PICTURES, landscape_geometry
 from views.simplified import SimplifiedPage
 from battery_reminder import RemindingLogStore
 from gcal.events import GoogleCalendarSource
+from todo.anylist import AnyListSource
 from maps import MAP_PROVIDERS, MapCache, StaticMapSource, create_provider
 from photos import PhotoSource, PhotoStore, photos_blueprint
 from page_settings import LivePages, pages_blueprint
@@ -126,6 +127,10 @@ class ServerConfig:
     calendar_service_account: str | None  # absolute path, or None when no calendar block
     calendar_ids: list  # calendar IDs; empty when no calendar block
     calendar_max_events: int
+    anylist_email: str | None  # None when no anylist block
+    anylist_password: str | None
+    anylist_list: str
+    anylist_max_items: int
     location: str
     pictures: dict[str, str]  # page name -> one of PICTURES
     page_themes: dict[str, str]  # page type -> a theme in views.themes.THEMES
@@ -189,6 +194,22 @@ def load_settings(config: dict) -> ServerConfig:
     staticmaps_mapid = get_prop_by_keys(config, "google", "staticmaps_mapid", required=on_google, default=None)
     geoapify_apikey = get_prop_by_keys(config, "geoapify", "apikey", required=map_provider == "geoapify",
                                        default=None)
+
+    # ---- anylist (optional) ----
+    anylist_email = get_prop_by_keys(config, "anylist", "email", required=False, default=None)
+    anylist_password = get_prop_by_keys(
+        config, "anylist", "password", required=False, default=None
+    )
+    if anylist_email is not None or anylist_password is not None:
+        anylist_email = get_prop_by_keys(config, "anylist", "email", required=True)
+        anylist_password = get_prop_by_keys(config, "anylist", "password", required=True)
+    anylist_list = get_prop_by_keys(config, "anylist", "list", default="Tasks")
+    anylist_max_items = get_prop_by_keys(config, "anylist", "max_items", default=6)
+    if (not isinstance(anylist_max_items, int) or isinstance(anylist_max_items, bool)
+            or anylist_max_items < 1):
+        raise ConfigError(
+            f"anylist.max_items must be a positive integer (got {anylist_max_items!r})"
+        )
 
     # ---- location ----
     location = get_prop(config, "location", required=True)
@@ -302,6 +323,10 @@ def load_settings(config: dict) -> ServerConfig:
         calendar_service_account=calendar_service_account,
         calendar_ids=calendar_ids,
         calendar_max_events=calendar_max_events,
+        anylist_email=anylist_email,
+        anylist_password=anylist_password,
+        anylist_list=anylist_list,
+        anylist_max_items=anylist_max_items,
         location=location,
         pictures={page: pictures.get(page, "map") for page in PAGE_NAMES},
         page_themes=page_themes,
@@ -402,7 +427,8 @@ def main():
     def page_of(name: str, settings, picture: str):
         theme = settings.page_themes[name]
         cls = page_class(theme, name)
-        events = {"max_events": settings.calendar_max_events} if issubclass(cls, SimplifiedPage) else {}
+        events = ({"max_events": settings.calendar_max_events, "max_todos": settings.anylist_max_items}
+                  if issubclass(cls, SimplifiedPage) else {})
         return cls(**geometry, picture=picture, words=THEMES[theme].words, place=place_name(settings.location),
                    **sizes(settings, name), **events)
 
@@ -423,7 +449,11 @@ def main():
         )
     else:
         calendar_src = StaticSource(calendar_events=[])
-    sources = [StaticMapSource(map_cache, cfg.location), weather_svc, photo_source, calendar_src]
+    if cfg.anylist_email:
+        todo_src = AnyListSource(cfg.anylist_email, cfg.anylist_password, cfg.anylist_list)
+    else:
+        todo_src = StaticSource(todo_items=[])
+    sources = [StaticMapSource(map_cache, cfg.location), weather_svc, photo_source, calendar_src, todo_src]
     try:
         mods = load_mods(os.path.join(cwd, "mods"), os.path.join(cwd, "data", "mods"), config, geometry, pages, sources)
     except ModError as exc:
@@ -495,7 +525,7 @@ def main():
             data = {**_create_weather_service("mock", location=settings.location,
                                               num_hours=settings.num_hourly_forecasts or 6,
                                               metric=settings.weather_metric).datasets(),
-                    **StaticSource(calendar_events=[]).datasets()}
+                    **StaticSource(calendar_events=[], todo_items=[]).datasets()}
         else:
             data = CompositeSource(*sources).datasets()
         try:

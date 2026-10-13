@@ -1,0 +1,8 @@
+{
+  "name": "inkplate10-weather-cal-server",
+  "private": true,
+  "description": "Node helper for the AnyList todo list",
+  "dependencies": {
+    "anylist": "^0.8.5"
+  }
+}

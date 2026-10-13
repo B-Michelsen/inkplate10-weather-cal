@@ -5,9 +5,10 @@ from .page import Page
 
 
 class SimplifiedPage(Page):
-    def __init__(self, *geometry, max_events=5, max_upcoming=4, **kwargs):
+    def __init__(self, *geometry, max_events=5, max_upcoming=4, max_todos=6, **kwargs):
         self.max_events = max_events
         self.max_upcoming = max_upcoming
+        self.max_todos = max_todos
         super().__init__("simplified", *geometry, **kwargs)
 
     def template(self, **kwargs):
@@ -18,6 +19,7 @@ class SimplifiedPage(Page):
         forecast = kwargs["forecast"]
         events = kwargs.get("events", [])
         upcoming = kwargs.get("upcoming", [])
+        todo_items = kwargs.get("todo_items", [])
 
         forecast_dt = forecast["dt"]
         temp_unit = forecast["temperature"]["unit"]
@@ -75,6 +77,9 @@ class SimplifiedPage(Page):
                                         if upcoming:
                                             self._upcoming_list(a, upcoming)
 
+                                if todo_items:
+                                    self._todo_list(a, todo_items)
+
     def _events_list(self, a, events):
         shown = events[: self.max_events]
         with a.ul(id="day-events"):
@@ -101,3 +106,11 @@ class SimplifiedPage(Page):
                         a.span(klass="event-at", _t=self.words.clock(start))
             if len(upcoming) > len(shown):
                 a.li(id="day-upcoming-more", _t=self.words.more(len(upcoming) - len(shown)))
+
+    def _todo_list(self, a, items):
+        shown = items[: self.max_todos]
+        with a.ul(id="day-todo"):
+            for item in shown:
+                a.li(klass="todo-item", _t=escape(item))
+            if len(items) > len(shown):
+                a.li(id="day-todo-more", _t=self.words.more(len(items) - len(shown)))

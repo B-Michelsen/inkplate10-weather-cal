@@ -51,6 +51,18 @@ class StubCalendarSource(DataSource):
         return {"calendar_events": lambda: [event]}
 
 
+class StubAnyListSource(DataSource):
+    instances = []
+
+    def __init__(self, *args, **kwargs):
+        self.args = args
+        self.kwargs = kwargs
+        StubAnyListSource.instances.append(self)
+
+    def datasets(self):
+        return {"todo_items": lambda: ["Stub task"]}
+
+
 @pytest.fixture
 def project_dir(tmp_path, monkeypatch):
     config = {
@@ -69,7 +81,9 @@ def project_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "create_provider", lambda name, **keys: name)
     monkeypatch.setattr(server, "MapCache", StubMap)
     monkeypatch.setattr(server, "GoogleCalendarSource", StubCalendarSource)
+    monkeypatch.setattr(server, "AnyListSource", StubAnyListSource)
     StubCalendarSource.instances.clear()
+    StubAnyListSource.instances.clear()
     monkeypatch.setattr(logging.config, "fileConfig", lambda *a, **k: None)
     monkeypatch.setattr("epd_server.page.ChromiumRenderer", FakeRenderer)
     monkeypatch.setattr(views.page, "HTML_DIR", str(tmp_path / "html"))
@@ -239,3 +253,29 @@ def test_calendar_block_adds_events_to_the_pages(project_dir):
     assert source.kwargs["service_account_file"] == str(project_dir / "svc.json")
     assert str(source.kwargs["tz"]) == "Europe/Dublin"
     assert "Stub appointment" in (project_dir / "html" / "today.html").read_text()
+
+
+def test_without_an_anylist_block_no_todo_list_is_drawn(project_dir):
+    server.main()
+    assert StubAnyListSource.instances == []
+    assert "day-todo" not in (project_dir / "html" / "today.html").read_text()
+
+
+def test_anylist_block_adds_the_todo_list_to_the_today_page(project_dir):
+    cfg = yaml.safe_load((project_dir / "config.yaml").read_text())
+    cfg["anylist"] = {"email": "me@example.com", "password": "secret",
+                      "list": "Tasks", "max_items": 3}
+    (project_dir / "config.yaml").write_text(yaml.safe_dump(cfg))
+    server.main()
+
+    (source,) = StubAnyListSource.instances
+    assert source.args == ("me@example.com", "secret", "Tasks")
+    assert "Stub task" in (project_dir / "html" / "today.html").read_text()
+
+
+def test_anylist_block_needs_email_and_password(project_dir):
+    cfg = yaml.safe_load((project_dir / "config.yaml").read_text())
+    cfg["anylist"] = {"email": "me@example.com"}
+    (project_dir / "config.yaml").write_text(yaml.safe_dump(cfg))
+    with pytest.raises(SystemExit):
+        server.main()

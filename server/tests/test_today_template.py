@@ -120,3 +120,51 @@ def test_landscape_page_declares_landscape_canvas(daily_summary):
     style = attr(one(BeautifulSoup(str(page.airium), "html.parser"), "body"), "style")
     assert "--outer-width:1200px" in style
     assert "--outer-height:825px" in style
+
+
+def _todo_html(daily_summary, items, **kwargs):
+    with freeze_time("2026-05-21 09:00:00"):
+        page = TodayPage(WIDTH, HEIGHT, **kwargs)
+        page.template(map_url=MAP_URL, daily_summary=daily_summary, todo_items=items)
+        return BeautifulSoup(str(page.airium), "html.parser")
+
+
+def test_requires_todo_items():
+    assert "todo_items" in TodayPage.requires
+
+
+def test_todo_list_shows_each_item(daily_summary):
+    soup = _todo_html(daily_summary, ["Buy milk", "Call dentist"])
+    texts = [li.get_text(strip=True) for li in one(soup, id="day-todo").find_all("li")]
+    assert texts == ["Buy milk", "Call dentist"]
+
+
+def test_todo_list_is_inside_the_day_body(daily_summary):
+    soup = _todo_html(daily_summary, ["Buy milk"])
+    assert one(one(soup, id="day-body"), id="day-todo")
+
+
+def test_todo_list_is_capped_with_a_more_line(daily_summary):
+    soup = _todo_html(daily_summary, ["a", "b", "c", "d"], max_todos=2)
+    todo = one(soup, id="day-todo")
+    assert [li.get_text(strip=True) for li in todo.find_all("li")] == ["a", "b", "+2 more"]
+
+
+def test_todo_items_are_escaped(daily_summary):
+    soup = _todo_html(daily_summary, ["<b>x</b>"])
+    assert one(soup, id="day-todo").find("b") is None
+
+
+def test_no_todo_list_without_items(daily_summary):
+    assert _todo_html(daily_summary, []).find(id="day-todo") is None
+
+
+def test_todo_css_pins_the_list_bottom_right():
+    from pathlib import Path
+
+    css = (Path(__file__).parent.parent / "views" / "html" / "simplified.css").read_text()
+    block = css[css.index("#day-todo {"):]
+    block = block[: block.index("}")]
+    assert "position: absolute" in block
+    assert "bottom:" in block
+    assert "right:" in block

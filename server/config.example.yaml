@@ -55,6 +55,16 @@ google:
 #     - xxxxxxxx@group.calendar.google.com
 #   # Events listed per page before "+N more". Defaults to 5.
 #   max_events: 5
+# Optional. Lists the unchecked items of an AnyList list at the bottom right of
+# today.png. Uses the unofficial `anylist` npm package, so node must be installed
+# and `npm install` run in this directory.
+# anylist:
+#   email: you@example.com
+#   password: XXXX
+#   # Name of the AnyList list. Defaults to Tasks.
+#   list: Tasks
+#   # Items listed before "+N more". Defaults to 6.
+#   max_items: 6
 location: Dublin
 image:
   # Final generated PNG width (pixels).

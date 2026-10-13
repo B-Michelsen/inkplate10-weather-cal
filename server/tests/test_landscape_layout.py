@@ -28,6 +28,7 @@ def datasets():
     data = {name: fetch() for name, fetch in weather.datasets().items()}
     data["map_url"] = "https://example.test/staticmap"
     data["calendar_events"] = []
+    data["todo_items"] = []
     return data
 
 
