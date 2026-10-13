@@ -1,9 +1,8 @@
 FROM python:3.13-slim-bookworm
 
-ARG SERVER_VERSION=dev
-ARG SERVER_COMMIT_SHA=
-
 RUN apt-get update && apt-get install --no-install-recommends -y \
+        nodejs \
+        npm \
         chromium \
         chromium-driver \
         fonts-dejavu-core \
@@ -13,9 +12,13 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
 RUN useradd --create-home --shell /bin/sh app
 WORKDIR /app
 
+COPY package.json ./
+RUN npm install --omit=dev
 COPY requirements.txt ./
 RUN pip install --upgrade pip setuptools wheel && pip install -r requirements.txt
 
+ARG SERVER_VERSION=dev
+ARG SERVER_COMMIT_SHA=
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
