@@ -54,12 +54,13 @@ def isolate_env(monkeypatch):
     Strip env vars our config resolver consults so each test starts clean.
     Individual tests opt back in via `monkeypatch.setenv(...)`.
     """
-    for prefix in ("WEATHER_", "GOOGLE_", "CALENDAR_", "SERVER_", "MQTT_", "IMAGE_"):
+    for prefix in ("WEATHER_", "GOOGLE_", "CALENDAR_", "SERVER_", "MQTT_", "IMAGE_", "ANYLIST_"):
         for key in list(__import__("os").environ):
             if key.startswith(prefix):
                 monkeypatch.delenv(key, raising=False)
     monkeypatch.delenv("LOCATION", raising=False)
     monkeypatch.delenv("DEBUG", raising=False)
+    monkeypatch.delenv("DISPLAY", raising=False)  # the X11 variable also names the display block
 
 
 @pytest.fixture

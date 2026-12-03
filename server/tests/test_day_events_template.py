@@ -118,7 +118,7 @@ def test_tomorrow_page_lists_only_tomorrows_events():
 def test_today_page_lists_upcoming_events_below_todays_in_one_agenda():
     soup = render_today(TODAY_EVENTS + TOMORROW_EVENTS + LATER_EVENTS)
     agenda = one(soup, id="day-agenda")
-    assert [c.get("id") for c in agenda.find_all(recursive=False)] == [
+    assert [c.get("id") for c in agenda.find_all("ul", recursive=False)] == [
         "day-events", "day-upcoming"]
     titles = [t.get_text() for t in soup.select("#day-upcoming .event-title")]
     assert titles == ["Dinner", "Concert", "Holiday"]
@@ -150,3 +150,19 @@ def test_no_upcoming_block_when_nothing_is_coming_up():
 
 def test_tomorrow_page_has_no_upcoming_block():
     assert render_tomorrow(TODAY_EVENTS + TOMORROW_EVENTS + LATER_EVENTS).find(id="day-upcoming") is None
+
+
+def test_todays_events_and_upcoming_events_have_headings_above_their_lists():
+    soup = render_today(TODAY_EVENTS + LATER_EVENTS)
+    today = one(soup, id="day-events-heading")
+    upcoming = one(soup, id="day-upcoming-heading")
+    assert today.get_text() == "Today"
+    assert upcoming.get_text() == "Upcoming events"
+    assert today.find_next_sibling().get("id") == "day-events"
+    assert upcoming.find_next_sibling().get("id") == "day-upcoming"
+
+
+def test_a_heading_is_only_shown_with_its_list():
+    soup = render_today(TODAY_EVENTS)
+    assert soup.find(id="day-events-heading") is not None
+    assert soup.find(id="day-upcoming-heading") is None

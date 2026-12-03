@@ -94,6 +94,7 @@ CLASSIC = Words(
     },
     terms={
         "am": "am", "pm": "pm", "all_day": "All day",
+        "heading_today": "Today", "heading_upcoming": "Upcoming events", "heading_todo": "To remember",
         "hours": "hours",
         "uv_low": "Low", "uv_medium": "Med", "uv_high": "High",
         "kmh": "kph", "mph": "mph",

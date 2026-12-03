@@ -32,7 +32,7 @@ def _base_config():
             "enabled": False,
             "host": "localhost",
             "port": 1883,
-            "topic": "mqtt/eink-cal-client",
+            "prefix": "mqtt/eink-cal-client",
         },
     }
 

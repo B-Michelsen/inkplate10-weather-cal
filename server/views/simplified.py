@@ -70,18 +70,18 @@ class SimplifiedPage(Page):
                                         a.img(src="icon/raindrops.png", klass="day-rain-prob-icon")
                                         a.span(_t=self.words.rain(rain_prob))
 
-                                if events or upcoming:
+                                if events or upcoming or todo_items:
                                     with a.div(id="day-agenda"):
                                         if events:
                                             self._events_list(a, events)
                                         if upcoming:
                                             self._upcoming_list(a, upcoming)
-
-                                if todo_items:
-                                    self._todo_list(a, todo_items)
+                                        if todo_items:
+                                            self._todo_list(a, todo_items)
 
     def _events_list(self, a, events):
         shown = events[: self.max_events]
+        a.h2(id="day-events-heading", klass="day-heading", _t=self.words["heading_today"])
         with a.ul(id="day-events"):
             for event in shown:
                 with a.li(klass="day-event"):
@@ -96,6 +96,7 @@ class SimplifiedPage(Page):
 
     def _upcoming_list(self, a, upcoming):
         shown = upcoming[: self.max_upcoming]
+        a.h2(id="day-upcoming-heading", klass="day-heading", _t=self.words["heading_upcoming"])
         with a.ul(id="day-upcoming"):
             for event in shown:
                 start = event["start"]
@@ -109,8 +110,10 @@ class SimplifiedPage(Page):
 
     def _todo_list(self, a, items):
         shown = items[: self.max_todos]
-        with a.ul(id="day-todo"):
-            for item in shown:
-                a.li(klass="todo-item", _t=escape(item))
-            if len(items) > len(shown):
-                a.li(id="day-todo-more", _t=self.words.more(len(items) - len(shown)))
+        with a.div(id="day-todo"):
+            a.h2(id="day-todo-heading", klass="day-heading", _t=self.words["heading_todo"])
+            with a.ul(id="day-todo-items"):
+                for item in shown:
+                    a.li(klass="todo-item", _t=escape(item))
+                if len(items) > len(shown):
+                    a.li(id="day-todo-more", _t=self.words.more(len(items) - len(shown)))

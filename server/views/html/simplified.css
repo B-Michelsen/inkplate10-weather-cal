@@ -152,10 +152,19 @@
   border-top: none;
 }
 
-#day-upcoming {
+#day-upcoming-heading {
   margin-top: 18px;
   padding-top: 12px;
   border-top: 2px solid var(--color-light);
+}
+
+.day-heading {
+  margin: 0 0 4px 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-dark);
 }
 
 .day-event {
@@ -201,16 +210,17 @@
   white-space: nowrap;
 }
 
-/* ── Todo list in the bottom right corner ── */
+/* ── Todo list below the events, in the agenda column ── */
 #day-todo {
-  position: absolute;
-  bottom: 30px;
-  right: 40px;
-  max-width: 40%;
+  margin: 18px 0 0 0;
+  padding: 12px 0 0 0;
+  border-top: 2px solid var(--color-light);
+}
+
+#day-todo-items {
   list-style: none;
   margin: 0;
-  padding: 12px 0 0 30px;
-  border-top: 2px solid var(--color-light);
+  padding: 0;
 }
 
 .todo-item {

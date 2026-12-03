@@ -65,7 +65,8 @@ OTHER = replace(
               "percent": "{value} %", "hour": "{hour} h", "until": "jusqu'à {weekday_short} {day} {month_short}",
               "more": "+{count} de plus"},
     terms={**CLASSIC.terms, "hours": "heures", "uv_low": "Faible", "uv_medium": "Moyen", "uv_high": "Élevé",
-           "kmh": "km/h", "all_day": "Toute la journée"},
+           "kmh": "km/h", "all_day": "Toute la journée", "heading_today": "Aujourd'hui",
+           "heading_upcoming": "À venir", "heading_todo": "À retenir"},
 )
 
 
@@ -80,16 +81,18 @@ def test_every_page_takes_its_words_from_the_list(page_type):
         data = {name: fetch() for name, fetch in weather.datasets().items()}
         data["map_url"] = "map.png"
         data["calendar_events"] = [EVENT]
-        data["todo_items"] = []
+        data["todo_items"] = ["Pain"]
         page = page_class("classic", page_type)(825, 1200, words=OTHER)
         page.template(**{k: data[k] for k in page.requires})
     soup = BeautifulSoup(str(page.airium), "html.parser")
     for phrase in soup.select("#day-phrase"):     # the provider's own words, not the theme's
         phrase.decompose()
     text = soup.get_text(" ")
-    for english in ("Friday", "November", "rain", "hours", "kph", " Low", " Med", "High", "am ", "pm ", "until", "All day"):
+    for english in ("Friday", "November", "rain", "hours", "kph", " Low", " Med", "High", "am ", "pm ", "until", "All day", "To remember", "Upcoming"):
         assert english not in text, f"{page_type} shows {english!r}"
     expected = {"today": "Vendredi 13 novembre", "current": "9 h · Vendredi 13", "hourly": "km/h", "daily": "VEN", "tomorrow": "Samedi 14 novembre"}
     assert expected[page_type] in text
     if page_type in ("today", "tomorrow"):
         assert "jusqu'à Dim 15 nov" in text
+    if page_type == "today":
+        assert "À retenir" in text

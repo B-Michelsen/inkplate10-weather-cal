@@ -2,6 +2,8 @@
 HTML structure tests for `TodayPage.template()`.
 Verifies that daily summary data is correctly adapted into the day layout.
 """
+import datetime as dt
+
 import pytest
 from bs4 import BeautifulSoup
 from freezegun import freeze_time
@@ -139,9 +141,20 @@ def test_todo_list_shows_each_item(daily_summary):
     assert texts == ["Buy milk", "Call dentist"]
 
 
-def test_todo_list_is_inside_the_day_body(daily_summary):
+def test_todo_list_is_inside_the_agenda(daily_summary):
     soup = _todo_html(daily_summary, ["Buy milk"])
-    assert one(one(soup, id="day-body"), id="day-todo")
+    assert one(one(soup, id="day-agenda"), id="day-todo")
+
+
+def test_todo_list_follows_the_events_in_the_agenda(daily_summary):
+    with freeze_time("2026-05-21 09:00:00"):
+        page = TodayPage(WIDTH, HEIGHT)
+        event = {"summary": "Dentist", "start": dt.datetime(2026, 5, 21, 9, 30),
+                 "end": dt.datetime(2026, 5, 21, 10), "all_day": False, "multi_day": False}
+        page.template(map_url=MAP_URL, daily_summary=daily_summary, calendar_events=[event],
+                      todo_items=["Buy milk"])
+    agenda = one(BeautifulSoup(str(page.airium), "html.parser"), id="day-agenda")
+    assert [c.get("id") for c in agenda.find_all(recursive=False) if c.get("id")][-1] == "day-todo"
 
 
 def test_todo_list_is_capped_with_a_more_line(daily_summary):
@@ -159,12 +172,19 @@ def test_no_todo_list_without_items(daily_summary):
     assert _todo_html(daily_summary, []).find(id="day-todo") is None
 
 
-def test_todo_css_pins_the_list_bottom_right():
+def test_todo_css_stacks_the_list_in_the_agenda_column():
     from pathlib import Path
 
     css = (Path(__file__).parent.parent / "views" / "html" / "simplified.css").read_text()
     block = css[css.index("#day-todo {"):]
     block = block[: block.index("}")]
-    assert "position: absolute" in block
-    assert "bottom:" in block
-    assert "right:" in block
+    assert "position: absolute" not in block
+    assert "border-top" in block
+
+
+
+def test_todo_list_has_a_heading_above_the_items(daily_summary):
+    todo = one(_todo_html(daily_summary, ["Buy milk"]), id="day-todo")
+    heading = todo.find(id="day-todo-heading")
+    assert heading.get_text() == "To remember"
+    assert heading.find_next_sibling().name == "ul"
