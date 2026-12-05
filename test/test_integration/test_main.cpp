@@ -23,7 +23,12 @@
 // ---------------------------------------------------------------------------
 // The board run_app() draws on. setUp() hands it to epd the way main.cpp does.
 // ---------------------------------------------------------------------------
-static MockBoard mockBoard;
+// MockBoard that remembers the rotation run_app() asked for.
+struct RotationRecordingBoard : MockBoard {
+    int rotation = -1;
+    void setRotation(uint8_t r) override { rotation = r; }
+};
+static RotationRecordingBoard mockBoard;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -38,7 +43,7 @@ static void resetAll() {
     reset_app_state();
     resetAllStubs();
     WiFi.disconnectCount = 0;
-    mockBoard = MockBoard(); // reset all call counters and return values
+    mockBoard = RotationRecordingBoard(); // reset all call counters and return values
     epdBegin(mockBoard);
     // Default wakeup cause: cold boot (power-on reset)
     extern esp_sleep_wakeup_cause_t g_wakeup_cause;
@@ -92,6 +97,12 @@ void test_happy_path_prints_the_running_version_on_the_page() {
     // Drawn in the same overlay as the battery, so it lands on the page
     // itself rather than on an error banner.
     TEST_ASSERT_TRUE(dispStubs.clientVersionDrawn);
+}
+
+void test_the_board_is_set_to_landscape() {
+    happyPathStubs();
+    run_app();
+    TEST_ASSERT_EQUAL(0, mockBoard.rotation);
 }
 
 void test_happy_path_calls_board_display() {
@@ -596,6 +607,7 @@ int main(int argc, char** argv) {
     RUN_TEST(test_happy_path_sleeps_for_server_refresh_seconds);
     RUN_TEST(test_happy_path_displays_battery_status);
     RUN_TEST(test_happy_path_prints_the_running_version_on_the_page);
+    RUN_TEST(test_the_board_is_set_to_landscape);
     RUN_TEST(test_happy_path_calls_board_display);
     RUN_TEST(test_happy_path_saves_image_cache);
     RUN_TEST(test_happy_path_resets_backoff_step);

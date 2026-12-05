@@ -43,7 +43,7 @@ void displayMessage(const char* msg, int batteryRemainingPercent) {
     // stays as-is (white from epdBoard().begin()) if no cache exists yet.
     drawCachedPage();
 
-    int cX = epdBoard().getHeight() / 2;
+    int cX = epdBoard().getWidth() / 2;
     int cY = 16;  // 16pt font
     int16_t x, y;
     uint16_t w, h;
@@ -52,7 +52,7 @@ void displayMessage(const char* msg, int batteryRemainingPercent) {
     epdBoard().setTextColor(BLACK);
     epdBoard().setTextWrap(true);
     epdBoard().getTextBounds(msg, 0, 0, &x, &y, &w, &h);
-    epdBoard().fillRect(0, 0, epdBoard().getHeight(), h * 2.5, kLevelBlack);
+    epdBoard().fillRect(0, 0, epdBoard().getWidth(), h * 2.5, kLevelBlack);
     epdBoard().setCursor(cX - w / 2, cY + h * 1.5);
     epdBoard().setTextColor(kLevelWhite);
     epdBoard().print(msg);
@@ -76,7 +76,7 @@ void displayBatteryStatus(int batteryRemainingPercent, bool invert) {
 
     int16_t tX, tY;
     uint16_t tW, tH;
-    epdBoard().getTextBounds(msg, epdBoard().getHeight() * 0.9, batteryIconSize, &tX, &tY, &tW,
+    epdBoard().getTextBounds(msg, epdBoard().getWidth() * 0.9, batteryIconSize, &tX, &tY, &tW,
                         &tH);
     epdBoard().setCursor(tX, tY + tH * kBatteryBaselineRatio);
     epdBoard().print(msg);
@@ -113,21 +113,20 @@ void displayBatteryStatus(int batteryRemainingPercent, bool invert) {
     }
 }
 
-// The update screen, on the portrait panel: 825 wide, which is the panel's
-// physical height. The bar sits a little above the middle, with the version
-// over it.
-static const int16_t kScreenW = 825;
+// The update screen, on the landscape panel: 825 high. The bar sits a little
+// above the middle, with the version over it, both centred across the width.
 static const int16_t kBarW = 512;
 static const int16_t kBarH = 24;
-static const int16_t kBarX = (kScreenW - kBarW) / 2;
-static const int16_t kBarY = 560;
+static const int16_t kBarY = 372;
 static const int16_t kBarLine = 3;  // the outline
 static const int16_t kBarGap = 4;   // between the outline and the fill
-static const int16_t kFillX = kBarX + kBarLine + kBarGap;
 static const int16_t kFillY = kBarY + kBarLine + kBarGap;
 static const int16_t kFillW = kBarW - 2 * (kBarLine + kBarGap);
 static const int16_t kFillH = kBarH - 2 * (kBarLine + kBarGap);
-static const int16_t kTitleY = 530;
+static const int16_t kTitleY = 342;
+
+static int16_t barX() { return (epdBoard().getWidth() - kBarW) / 2; }
+static int16_t fillX() { return barX() + kBarLine + kBarGap; }
 
 static ProgressBar updateBar;
 static char offeredVersion[32] = "";
@@ -141,13 +140,13 @@ static void writeCentred(const char* line, const GFXfont* font, int16_t baseline
     int16_t x, y;
     uint16_t w, h;
     epdBoard().getTextBounds(line, 0, baseline, &x, &y, &w, &h);
-    epdBoard().setCursor((kScreenW - (int16_t)w) / 2 - x, baseline);
+    epdBoard().setCursor((epdBoard().getWidth() - (int16_t)w) / 2 - x, baseline);
     epdBoard().print(line);
 }
 
 static void fillUpdateBar(int steps) {
     const int16_t w = kFillW * steps / ProgressBar::kSteps;
-    if (w > 0) epdBoard().fillRect(kFillX, kFillY, w, kFillH, BLACK);
+    if (w > 0) epdBoard().fillRect(fillX(), kFillY, w, kFillH, BLACK);
 }
 
 void beginUpdateProgress(const char* version) {
@@ -163,8 +162,8 @@ void showUpdateProgress(int done, int total) {
             char title[64];
             snprintf(title, sizeof(title), "Installing firmware %s", offeredVersion);
             writeCentred(title, &Merienda_Regular16pt7b, kTitleY);
-            epdBoard().fillRect(kBarX, kBarY, kBarW, kBarH, BLACK);
-            epdBoard().fillRect(kBarX + kBarLine, kBarY + kBarLine, kBarW - 2 * kBarLine,
+            epdBoard().fillRect(barX(), kBarY, kBarW, kBarH, BLACK);
+            epdBoard().fillRect(barX() + kBarLine, kBarY + kBarLine, kBarW - 2 * kBarLine,
                                 kBarH - 2 * kBarLine, WHITE);
             fillUpdateBar(updateBar.filled);
             epdBoard().display();

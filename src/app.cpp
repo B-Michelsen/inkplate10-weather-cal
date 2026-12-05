@@ -27,8 +27,8 @@
 #include "user_agent.h"
 #include "version.h"
 
-// Portrait: the pages this client draws are taller than they are wide.
-#define PANEL_ROTATION 1
+// Landscape: the pages this client draws are wider than they are tall.
+#define PANEL_ROTATION 0
 // At or below this the board shows that the battery is critical, and only
 // checks the battery until it is above BATTERY_LOW_PERCENT.
 #define BATTERY_CRITICAL_PERCENT 5

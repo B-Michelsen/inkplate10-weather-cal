@@ -13,10 +13,19 @@
 #include "epd.h"
 #include "panel.h"
 
-static MockBoard mockBoard;
+// MockBoard that remembers the first rectangle filled, which is the banner.
+struct RectRecordingBoard : MockBoard {
+    int firstRectW = -1;
+    int firstRectX = -1;
+    void fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) override {
+        if (firstRectW < 0) { firstRectW = w; firstRectX = x; }
+        MockBoard::fillRect(x, y, w, h, c);
+    }
+};
+static RectRecordingBoard mockBoard;
 
 void setUp() {
-    mockBoard = MockBoard();
+    mockBoard = RectRecordingBoard();
     epdBegin(mockBoard);
 }
 
@@ -24,7 +33,7 @@ void tearDown() {}
 
 // The bitmap displayBatteryStatus() hands to the board, or null if it drew none.
 static const uint8_t* iconFor(int percent, bool invert) {
-    mockBoard = MockBoard();
+    mockBoard = RectRecordingBoard();
     epdBegin(mockBoard);
     mockBoard.drawBitmapBuf = nullptr;
     displayBatteryStatus(percent, invert);
@@ -107,6 +116,23 @@ void test_a_failed_update_puts_the_page_back_under_a_banner() {
     TEST_ASSERT_TRUE(mockBoard.printedText.indexOf("Update to v2.1.0 failed") >= 0);
 }
 
+void test_the_update_title_is_centred_on_the_landscape_width() {
+    beginUpdateProgress("v2.1.0");
+    showUpdateProgress(0, kImage);
+    TEST_ASSERT_EQUAL(mockBoard.getWidth() / 2, mockBoard.lastCursorX);
+}
+
+void test_the_update_bar_is_centred_on_the_landscape_width() {
+    beginUpdateProgress("v2.1.0");
+    showUpdateProgress(0, kImage);
+    TEST_ASSERT_EQUAL((mockBoard.getWidth() - mockBoard.firstRectW) / 2, mockBoard.firstRectX);
+}
+
+void test_a_banner_spans_the_landscape_width() {
+    displayMessage("No Wi-Fi", 80);
+    TEST_ASSERT_EQUAL(mockBoard.getWidth(), mockBoard.firstRectW);
+}
+
 int main(int argc, char** argv) {
     (void)argc;
     (void)argv;
@@ -126,6 +152,10 @@ int main(int argc, char** argv) {
     RUN_TEST(test_a_whole_update_is_one_full_draw_and_ten_partial_updates);
     RUN_TEST(test_no_screen_means_nothing_to_put_back);
     RUN_TEST(test_a_failed_update_puts_the_page_back_under_a_banner);
+
+    RUN_TEST(test_the_update_title_is_centred_on_the_landscape_width);
+    RUN_TEST(test_the_update_bar_is_centred_on_the_landscape_width);
+    RUN_TEST(test_a_banner_spans_the_landscape_width);
 
     return UNITY_END();
 }
