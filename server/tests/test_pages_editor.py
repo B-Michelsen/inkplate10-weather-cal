@@ -175,3 +175,12 @@ def test_panel_view_draws_the_page_with_the_unsaved_framing(parts):
     assert rendered[-1][0] == "today" and rendered[-1][1].endswith("picture.png")
     assert store.photos()[0].framings == {}
     assert client.get("/pages/panel/hourly.png").status_code == 200 and rendered[-1][1].endswith("map.png")
+
+
+def test_the_editor_previews_the_page_in_landscape():
+    static = os.path.join(os.path.dirname(__file__), "..", "pages_editor_static")
+    css = open(os.path.join(static, "pages.css")).read()
+    js = open(os.path.join(static, "pages.js")).read()
+    assert "const PAGE_WIDTH = 1200, PAGE_HEIGHT = 825;" in js
+    assert "width: 1200px; height: 825px;" in css
+    assert "max-width: 1200px" in css

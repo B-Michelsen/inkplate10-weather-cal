@@ -9,7 +9,7 @@
   const SIZE = 1200;                    // the picture square, as photos/picture.py
   const BLUR = 10;
   const GREYS = [0, 85, 170, 255];
-  const PAGE_WIDTH = 825, PAGE_HEIGHT = 1200;
+  const PAGE_WIDTH = 1200, PAGE_HEIGHT = 825;
   const NUDGE = 0.01, ZOOM_STEP = 1.1;
   // Browsers send a trackpad pinch as a wheel with Ctrl held, in small steps.
   const TRACKPAD_PINCH_RATE = 0.01, SCROLL_ZOOM_RATE = 0.0015;

@@ -27,9 +27,9 @@ button.link { padding: 0; border: 0; background: none; color: var(--soft); text-
 
 /* The preview and its tools */
 .stage { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 16px; align-items: flex-start; }
-.preview { position: relative; flex: 1 1 26rem; max-width: 825px; overflow: hidden;
+.preview { position: relative; flex: 1 1 26rem; max-width: 1200px; overflow: hidden;
            border: 1px solid var(--line); background: #fff; }
-.preview iframe { display: block; width: 825px; height: 1200px; border: 0; transform-origin: 0 0; }
+.preview iframe { display: block; width: 1200px; height: 825px; border: 0; transform-origin: 0 0; }
 .preview #panel { position: absolute; left: 0; top: 0; }
 /* The outline sits on the page, which is white in either colour scheme, so one blue serves both. */
 :root { --frame: #1f5fcf; }
