@@ -31,4 +31,5 @@ class TomorrowPage(SimplifiedPage):
             map_url=self.picture_url(kwargs),
             forecast=forecast,
             events=events_on(kwargs.get("calendar_events", []), forecast["dt"].date()),
+            events_heading="heading_tomorrow",
         )

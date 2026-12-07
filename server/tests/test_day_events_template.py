@@ -166,3 +166,8 @@ def test_a_heading_is_only_shown_with_its_list():
     soup = render_today(TODAY_EVENTS)
     assert soup.find(id="day-events-heading") is not None
     assert soup.find(id="day-upcoming-heading") is None
+
+
+def test_tomorrow_pages_events_are_headed_tomorrow():
+    soup = render_tomorrow(TODAY_EVENTS + TOMORROW_EVENTS)
+    assert one(soup, id="day-events-heading").get_text() == "Tomorrow"

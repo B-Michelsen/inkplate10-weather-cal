@@ -73,15 +73,15 @@ class SimplifiedPage(Page):
                                 if events or upcoming or todo_items:
                                     with a.div(id="day-agenda"):
                                         if events:
-                                            self._events_list(a, events)
+                                            self._events_list(a, events, kwargs.get("events_heading", "heading_today"))
                                         if upcoming:
                                             self._upcoming_list(a, upcoming)
                                         if todo_items:
                                             self._todo_list(a, todo_items)
 
-    def _events_list(self, a, events):
+    def _events_list(self, a, events, heading):
         shown = events[: self.max_events]
-        a.h2(id="day-events-heading", klass="day-heading", _t=self.words["heading_today"])
+        a.h2(id="day-events-heading", klass="day-heading", _t=self.words[heading])
         with a.ul(id="day-events"):
             for event in shown:
                 with a.li(klass="day-event"):

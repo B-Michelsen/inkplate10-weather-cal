@@ -65,7 +65,7 @@ OTHER = replace(
               "percent": "{value} %", "hour": "{hour} h", "until": "jusqu'à {weekday_short} {day} {month_short}",
               "more": "+{count} de plus"},
     terms={**CLASSIC.terms, "hours": "heures", "uv_low": "Faible", "uv_medium": "Moyen", "uv_high": "Élevé",
-           "kmh": "km/h", "all_day": "Toute la journée", "heading_today": "Aujourd'hui",
+           "kmh": "km/h", "all_day": "Toute la journée", "heading_today": "Aujourd'hui", "heading_tomorrow": "Demain",
            "heading_upcoming": "À venir", "heading_todo": "À retenir"},
 )
 
