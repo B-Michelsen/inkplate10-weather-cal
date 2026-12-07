@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from utils import even_select
 from epd_server.cache import DiskCache
@@ -22,7 +22,8 @@ class AccuweatherService(WeatherService):
         self.cache = DiskCache(Path(__file__).parent / ".cache.json", "AccuWeather")
         self.location_key = self._get_location_key(location)
 
-    _FORECAST_KEYS = ("daily_summary", "hourly_forecast", "5day_forecast", "current_conditions")
+    _FORECAST_KEYS = ("daily_summary", "hourly_forecast", "5day_forecast", "current_conditions",
+                      "tomorrow_hourly_forecast")
 
     def invalidate_forecast_cache(self):
         """Remove forecast entries from cache; location_key is preserved."""
@@ -81,6 +82,22 @@ class AccuweatherService(WeatherService):
         if cached is not None:
             return cached
 
+        forecasts = [self._hour(entry) for entry in even_select(self.num_hours, self._fetch_12_hours())]
+        self.cache.set("hourly_forecast", forecasts)
+        return forecasts
+
+    def get_tomorrow_hourly_forecast(self):
+        """Only as far into tomorrow as the next 12 hours reach."""
+        cached = self.cache.get("tomorrow_hourly_forecast")
+        if cached is not None:
+            return cached
+
+        tomorrow = datetime.now().date() + timedelta(days=1)
+        forecasts = [f for f in map(self._hour, self._fetch_12_hours()) if f["dt"].date() == tomorrow]
+        self.cache.set("tomorrow_hourly_forecast", forecasts)
+        return forecasts
+
+    def _fetch_12_hours(self):
         is_metric = self.units == "metric"
         path = f"{self.baseurl}/forecasts/v1/hourly/12hour/{self.location_key}?apikey={self.apikey}&metric={is_metric}&details=true"
         res = self._get(path)
@@ -89,35 +106,25 @@ class AccuweatherService(WeatherService):
         if len(data) == 0:
             raise ValueError("Unexpected response from weather api: {}".format(data))
 
-        if self.units == "metric":
-            temp_units = "\N{DEGREE SIGN}C"
-            speed_units = "kmh"
-        else:
-            temp_units = "\N{DEGREE SIGN}F"
-            speed_units = "mph"
+        return data
 
-        forecasts = []
-        for entry in even_select(self.num_hours, data):
-            forecast = {
-                "dt": datetime.fromtimestamp(entry["EpochDateTime"]),
-                "icon": self.get_icon(entry["WeatherIcon"]),
-                "temperature": {
-                    "unit": temp_units,
-                    "value": round(entry["Temperature"]["Value"]),
-                },
-                "wind": {
-                    "unit": speed_units,
-                    "value": entry["Wind"]["Speed"]["Value"],
-                    "direction_degrees": entry["Wind"].get("Direction", {}).get("Degrees", 0),
-                },
-                "humidity": entry["RelativeHumidity"],
-                "rain_probability": round(entry["RainProbability"]),
-            }
-
-            forecasts.append(forecast)
-
-        self.cache.set("hourly_forecast", forecasts)
-        return forecasts
+    def _hour(self, entry):
+        metric = self.units == "metric"
+        return {
+            "dt": datetime.fromtimestamp(entry["EpochDateTime"]),
+            "icon": self.get_icon(entry["WeatherIcon"]),
+            "temperature": {
+                "unit": "\N{DEGREE SIGN}C" if metric else "\N{DEGREE SIGN}F",
+                "value": round(entry["Temperature"]["Value"]),
+            },
+            "wind": {
+                "unit": "kmh" if metric else "mph",
+                "value": entry["Wind"]["Speed"]["Value"],
+                "direction_degrees": entry["Wind"].get("Direction", {}).get("Degrees", 0),
+            },
+            "humidity": entry["RelativeHumidity"],
+            "rain_probability": round(entry["RainProbability"]),
+        }
 
     def get_5day_forecast(self):
         cached = self.cache.get("5day_forecast")

@@ -59,6 +59,7 @@ def test_mock_service_is_a_datasource(weather):
     assert isinstance(weather, WeatherService)
     assert set(weather.datasets()) == {
         "current_conditions", "daily_summary", "hourly_forecasts", "daily_forecasts",
+        "tomorrow_hourly_forecasts",
     }
 
 
@@ -108,7 +109,8 @@ def test_tomorrow_page_skips_when_tomorrow_is_missing(tmp_path, pages):
     tomorrow = pages[-1]
     stale = [{"dt": dt.datetime(2000, 1, 1, 12), "icon": "", "temperature": {"unit": "°C", "max": 1},
               "rain_probability": 0}]
-    source = StaticSource(map_url=MAP_URL, calendar_events=[], todo_items=[], daily_forecasts=stale)
+    source = StaticSource(map_url=MAP_URL, calendar_events=[], todo_items=[], daily_forecasts=stale,
+                          tomorrow_hourly_forecasts=[])
     assert regenerate([tomorrow], source) == []
     assert not (tmp_path / "tomorrow.png").exists()
 

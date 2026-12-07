@@ -1,5 +1,5 @@
 from collections import defaultdict
-from datetime import datetime, time as dt_time
+from datetime import datetime, time as dt_time, timedelta
 from ..service import WeatherService, sky_of
 from ..registry import register
 
@@ -81,11 +81,18 @@ class OpenWeatherMapService(WeatherService):
     def get_hourly_forecast(self):
         if self.num_hours == 0:
             return []
+        return self._forecast_steps(self.num_hours)
 
+    def get_tomorrow_hourly_forecast(self):
+        tomorrow = datetime.now().date() + timedelta(days=1)
+        return [f for f in self._forecast_steps(40) if f["dt"].date() == tomorrow]
+
+    def _forecast_steps(self, count):
+        """The next ``count`` 3-hour steps."""
         res = self._get(
             self.baseurl
             + "/data/2.5/forecast?cnt={}&lat={}&lon={}&appid={}&units={}".format(
-                self.num_hours, self.lat, self.lon, self.apikey, self.units
+                count, self.lat, self.lon, self.apikey, self.units
             )
         )
         data = res.json()

@@ -20,6 +20,8 @@ class SimplifiedPage(Page):
         events = kwargs.get("events", [])
         upcoming = kwargs.get("upcoming", [])
         todo_items = kwargs.get("todo_items", [])
+        hours = kwargs.get("hours", [])
+        body_class = "bg-container weather-on-top" if kwargs.get("weather_on_top") else "bg-container"
 
         forecast_dt = forecast["dt"]
         temp_unit = forecast["temperature"]["unit"]
@@ -54,7 +56,7 @@ class SimplifiedPage(Page):
                                     a.img(src=map_url, id="map")
 
                             # ── Content section ───────────────────────────────────────
-                            with a.div(id="day-body", klass="bg-container"):
+                            with a.div(id="day-body", klass=body_class):
 
                                 # ── Hero: icon → date → temperature → phrase ──
                                 with a.div(id="day-hero"):
@@ -78,6 +80,18 @@ class SimplifiedPage(Page):
                                             self._upcoming_list(a, upcoming)
                                         if todo_items:
                                             self._todo_list(a, todo_items)
+
+                                if hours:
+                                    self._hours_row(a, hours)
+
+    def _hours_row(self, a, hours):
+        with a.ol(id="day-hours", style=f"--hour-columns:{len(hours)};"):
+            for hour in hours:
+                with a.li(klass="day-hour"):
+                    a.span(klass="hour-time", _t=self.words.hour(hour["dt"]))
+                    a.img(src=hour["icon"], klass="hour-icon")
+                    a.span(klass="hour-temp", _t=f"{hour['temperature']['value']}°")
+                    a.span(klass="hour-rain", _t=self.words.percent(hour["rain_probability"]))
 
     def _events_list(self, a, events, heading):
         shown = events[: self.max_events]

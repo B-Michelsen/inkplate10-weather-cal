@@ -82,7 +82,8 @@ class MetEireannService(WeatherService):
             raise ValueError("MetEireannService requires a location (e.g. 'Dublin')")
         self.lat, self.lon = self._get_coords(location)
 
-    _FORECAST_KEYS = ("daily_summary", "hourly_forecast", "5day_forecast", "current_conditions")
+    _FORECAST_KEYS = ("daily_summary", "hourly_forecast", "5day_forecast", "current_conditions",
+                      "tomorrow_hourly_forecast")
 
     def invalidate_forecast_cache(self):
         self.cache.delete(*self._FORECAST_KEYS)
@@ -393,17 +394,39 @@ class MetEireannService(WeatherService):
         instants, periods = self._parse_entries()
         now_utc = datetime.now(tz=timezone.utc)
 
-        # Build period lookup by start hour.
-        period_by_hour: dict[datetime, dict] = {p["from_dt"]: p for p in periods}
-
         # Only future instants, in order
         future = sorted(
             ((dt, v) for dt, v in instants.items() if dt >= now_utc),
             key=lambda kv: kv[0],
         )[: self.num_hours]
+        results = self._hours(future, periods)
+
+        self.cache.set("hourly_forecast", results)
+        return results
+
+    def get_tomorrow_hourly_forecast(self) -> list:
+        cached = self.cache.get("tomorrow_hourly_forecast")
+        if cached is not None:
+            return cached
+
+        instants, periods = self._parse_entries()
+        tomorrow = datetime.now().date() + timedelta(days=1)
+        results = self._hours(
+            sorted(((dt, v) for dt, v in instants.items() if dt.astimezone(tz=None).date() == tomorrow),
+                   key=lambda kv: kv[0]),
+            periods,
+        )
+
+        self.cache.set("tomorrow_hourly_forecast", results)
+        return results
+
+    def _hours(self, entries: list, periods: list[dict]) -> list:
+        """One hourly forecast for each (UTC time, instant parameters) pair."""
+        # Build period lookup by start hour.
+        period_by_hour: dict[datetime, dict] = {p["from_dt"]: p for p in periods}
 
         results = []
-        for dt_key, entry in future:
+        for dt_key, entry in entries:
             temp_c = entry["temperature_c"] or 0
             wind_ms = entry["wind_ms"] or 0.0
             humidity = entry["humidity"] or 0.0
@@ -430,7 +453,6 @@ class MetEireannService(WeatherService):
                 "rain_probability": rain_probability,
             })
 
-        self.cache.set("hourly_forecast", results)
         return results
 
     def get_5day_forecast(self) -> list:

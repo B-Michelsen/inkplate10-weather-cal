@@ -7,8 +7,12 @@ from gcal.events import events_on
 from .simplified import SimplifiedPage
 
 
+FIRST_HOUR = 6
+
+
 class TomorrowPage(SimplifiedPage):
-    requires = ("map_url", "daily_forecasts", "calendar_events")
+    requires = ("map_url", "daily_forecasts", "tomorrow_hourly_forecasts",
+                "calendar_events")
 
     def __init__(self, *geometry, **kwargs):
         super().__init__(*geometry, **kwargs)
@@ -27,9 +31,13 @@ class TomorrowPage(SimplifiedPage):
             forecast = self.pick_tomorrow(kwargs["daily_forecasts"])
         if forecast is None:
             raise SkipPage("no forecast entry for tomorrow in daily_forecasts")
+        day = forecast["dt"].date()
         super().template(
+            weather_on_top=True,
+            hours=[h for h in kwargs.get("tomorrow_hourly_forecasts", [])
+                   if h["dt"].date() == day and h["dt"].hour >= FIRST_HOUR],
             map_url=self.picture_url(kwargs),
             forecast=forecast,
-            events=events_on(kwargs.get("calendar_events", []), forecast["dt"].date()),
+            events=events_on(kwargs.get("calendar_events", []), day),
             events_heading="heading_tomorrow",
         )

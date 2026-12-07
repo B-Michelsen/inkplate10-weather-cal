@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from pathlib import Path
 
 
@@ -30,7 +30,8 @@ class OpenMeteoService(WeatherService):
             raise ValueError("OpenMeteoService requires a location (e.g. 'Dublin')")
         self.lat, self.lon = self._get_coords(location)
 
-    _FORECAST_KEYS = ("forecast", "current_conditions", "daily_summary", "hourly_forecast", "5day_forecast")
+    _FORECAST_KEYS = ("forecast", "current_conditions", "daily_summary", "hourly_forecast", "5day_forecast",
+                      "tomorrow_hourly_forecast")
 
     def invalidate_forecast_cache(self) -> None:
         self.cache.delete(*self._FORECAST_KEYS)
@@ -187,35 +188,46 @@ class OpenMeteoService(WeatherService):
             return cached
 
         data = self._fetch_forecast()
-        hourly = data["hourly"]
-
         # Use the API's own current time as the reference so tests are deterministic.
         current_time = datetime.fromisoformat(data["current"]["time"])
-        times = [datetime.fromisoformat(t) for t in hourly["time"]]
+        times = [datetime.fromisoformat(t) for t in data["hourly"]["time"]]
         indices = [i for i, t in enumerate(times) if t >= current_time][: self.num_hours]
-
-        results = []
-        for i in indices:
-            results.append({
-                "dt": times[i],
-                "icon": self.get_icon(
-                    self._icon_key(hourly["weather_code"][i], hourly["is_day"][i])
-                ),
-                "temperature": {
-                    "unit": self._temp_unit,
-                    "value": round(hourly["temperature_2m"][i]),
-                },
-                "wind": {
-                    "unit": self._speed_unit,
-                    "value": round(hourly["wind_speed_10m"][i], 1),
-                    "direction_degrees": round(hourly["wind_direction_10m"][i]),
-                },
-                "humidity": round(hourly["relative_humidity_2m"][i]),
-                "rain_probability": round(hourly["precipitation_probability"][i] or 0),
-            })
+        results = [self._hour(data["hourly"], i) for i in indices]
 
         self.cache.set("hourly_forecast", results)
         return results
+
+    def get_tomorrow_hourly_forecast(self) -> list:
+        cached = self.cache.get("tomorrow_hourly_forecast")
+        if cached is not None:
+            return cached
+
+        data = self._fetch_forecast()
+        tomorrow = datetime.fromisoformat(data["current"]["time"]).date() + timedelta(days=1)
+        results = [self._hour(data["hourly"], i) for i, t in enumerate(data["hourly"]["time"])
+                   if datetime.fromisoformat(t).date() == tomorrow]
+
+        self.cache.set("tomorrow_hourly_forecast", results)
+        return results
+
+    def _hour(self, hourly: dict, i: int) -> dict:
+        return {
+            "dt": datetime.fromisoformat(hourly["time"][i]),
+            "icon": self.get_icon(
+                self._icon_key(hourly["weather_code"][i], hourly["is_day"][i])
+            ),
+            "temperature": {
+                "unit": self._temp_unit,
+                "value": round(hourly["temperature_2m"][i]),
+            },
+            "wind": {
+                "unit": self._speed_unit,
+                "value": round(hourly["wind_speed_10m"][i], 1),
+                "direction_degrees": round(hourly["wind_direction_10m"][i]),
+            },
+            "humidity": round(hourly["relative_humidity_2m"][i]),
+            "rain_probability": round(hourly["precipitation_probability"][i] or 0),
+        }
 
     def get_5day_forecast(self) -> list:
         cached = self.cache.get("5day_forecast")

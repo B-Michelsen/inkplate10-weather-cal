@@ -122,6 +122,27 @@ class MockWeatherService(WeatherService):
 
         return forecasts
 
+    def get_tomorrow_hourly_forecast(self):
+        rng = random.Random(self._seed + 4)
+        midnight = dt.datetime.combine(dt.date.today() + dt.timedelta(days=1), dt.time())
+        metric = self.units == "metric"
+        temp_range = (-5, 35) if metric else (23, 95)
+        return [{
+            "dt": midnight + dt.timedelta(hours=hour),
+            "icon": rng.choice(_NIGHT_ICONS if hour < 6 or hour >= 20 else _DAY_ICONS),
+            "temperature": {
+                "unit": "\N{DEGREE SIGN}C" if metric else "\N{DEGREE SIGN}F",
+                "value": rng.randint(*temp_range),
+            },
+            "wind": {
+                "unit": "kmh" if metric else "mph",
+                "value": rng.randint(0, 80),
+                "direction_degrees": rng.randint(0, 359),
+            },
+            "humidity": rng.randint(30, 100),
+            "rain_probability": rng.randint(0, 100),
+        } for hour in range(24)]
+
     def get_5day_forecast(self):
         rng = random.Random(self._seed + 2)
         today = dt.datetime.now().date()

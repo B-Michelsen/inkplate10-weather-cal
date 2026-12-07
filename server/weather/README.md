@@ -29,7 +29,7 @@ Every provider needs `location`. To get the keys, see
 
 ## How a provider fits in
 
-`WeatherService` declares four abstract methods. A class that leaves one out
+`WeatherService` declares five abstract methods. A class that leaves one out
 raises `TypeError` when the server creates it, not later at a render.
 
 | Method | Returns |
@@ -38,8 +38,9 @@ raises `TypeError` when the server creates it, not later at a render.
 | `get_daily_summary()` | Today's high and low, chance of rain, pollen, wind and humidity. |
 | `get_hourly_forecast()` | One entry an hour, for `num_hours` hours. |
 | `get_5day_forecast()` | One entry a day, for 5 days. |
+| `get_tomorrow_hourly_forecast()` | Tomorrow's entries, as `get_hourly_forecast()` gives them. Open-Meteo, Met Éireann and the mock give each hour they have; OpenWeatherMap gives 3-hour steps; AccuWeather reaches only 12 hours ahead. |
 
-- `datasets()` gives these four to the pages by name: `current_conditions`, `daily_summary`, `hourly_forecasts` and `daily_forecasts`. A page fetches only what its `Page.requires` names.
+- `datasets()` gives these five to the pages by name: `current_conditions`, `daily_summary`, `hourly_forecasts`, `daily_forecasts` and `tomorrow_hourly_forecasts`. A page fetches only what its `Page.requires` names.
 - `_get(url, ...)` makes a request with a 20 s timeout. After no answer or a status of 500 or above it tries twice more, 5 s and then 20 s later, because a failed fetch leaves the old page up until the next wake. It raises `WeatherFetchError` when the last try fails, or at once for a status from 400 to 499. Use it for every request: its error holds no URL, so an API key in the URL stays out of the log.
 - `get_icon(icon_key)` turns the provider's icon code into a local icon, through the provider's `icon-map.json`.
 - `sky_of(icon, light=False)` in `service.py` turns a local icon into the kind of sky it shows, one of `SKIES`. The icons have no light-cloud picture, so a provider passes `light=True` for its own light-cloud code.
@@ -86,6 +87,7 @@ only the arguments its constructor declares.
         def get_daily_summary(self) -> dict: ...
         def get_hourly_forecast(self) -> list: ...
         def get_5day_forecast(self) -> list: ...
+        def get_tomorrow_hourly_forecast(self) -> list: ...
     ```
 
     Declare only the constructor arguments the provider uses.

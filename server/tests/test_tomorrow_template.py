@@ -140,3 +140,58 @@ def test_no_phrase_section_when_phrases_absent(rendered_html):
     soup = BeautifulSoup(html, "html.parser")
     assert soup.find(id="day-phrase") is None
     assert soup.find(id="night-phrase") is None
+
+
+# ── Hour by hour ─────────────────────────────────────────────────────
+
+def _hour(day, hour, temp=12, rain=30):
+    return {"dt": dt.datetime(2026, 5, day, hour), "icon": f"icon/{hour}.png",
+            "temperature": {"unit": "°C", "value": temp}, "rain_probability": rain}
+
+
+def _render(hours):
+    with freeze_time("2026-05-19 09:00:00"):
+        page = TomorrowPage(WIDTH, HEIGHT)
+        page.template(map_url="map.png", tomorrow_forecast=_get_tomorrow_forecast(),
+                      tomorrow_hourly_forecasts=hours)
+        return BeautifulSoup(str(page.airium), "html.parser")
+
+
+def test_tomorrow_page_requires_tomorrows_hours():
+    assert "tomorrow_hourly_forecasts" in TomorrowPage.requires
+
+
+def test_hours_start_at_6am_and_stay_on_tomorrow():
+    hours = [_hour(19, 23), _hour(20, 5), _hour(20, 6), _hour(20, 7), _hour(20, 23), _hour(21, 6)]
+    soup = _render(hours)
+    assert [t.get_text() for t in soup.select("#day-hours .hour-time")] == ["6am", "7am", "11pm"]
+
+
+def test_each_hour_shows_its_icon_temperature_and_chance_of_rain():
+    column = one(_render([_hour(20, 6, temp=-2, rain=45)]), class_="day-hour")
+    assert attr(one(column, "img"), "src") == "icon/6.png"
+    assert one(column, class_="hour-temp").get_text() == "-2°"
+    assert one(column, class_="hour-rain").get_text() == "45%"
+
+
+def test_the_weather_is_at_the_top_with_the_hours_below_it():
+    soup = _render([_hour(20, 6)])
+    body = one(soup, id="day-body")
+    assert "weather-on-top" in body["class"]
+    ids = [child.get("id") for child in body.find_all(recursive=False)]
+    assert ids.index("day-hero") < ids.index("day-hours")
+
+
+def test_no_hours_block_without_hours_from_6am():
+    soup = _render([_hour(20, 3)])
+    assert soup.find(id="day-hours") is None
+    assert "weather-on-top" in one(soup, id="day-body")["class"]
+
+
+def test_today_page_keeps_its_layout():
+    from views.today import TodayPage
+    page = TodayPage(WIDTH, HEIGHT)
+    page.template(map_url="map.png", daily_summary=MockWeatherService(metric=True).get_daily_summary())
+    soup = BeautifulSoup(str(page.airium), "html.parser")
+    assert "weather-on-top" not in one(soup, id="day-body")["class"]
+    assert soup.find(id="day-hours") is None

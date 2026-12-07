@@ -678,3 +678,63 @@ def test_mock_gives_the_sky_of_its_icon():
 def test_openweathermap_scattered_clouds_is_partly_cloudy(openweathermap_endpoints):
     svc = OpenWeatherMapService(apikey="fake-key", location="Cork", num_hours=6, metric=True)
     assert svc.get_current_conditions()["sky"] == "partly"                 # the fixture's icon is 03d: scattered
+
+
+# ── Tomorrow, hour by hour ───────────────────────────────────────────
+
+HOUR_KEYS = {"dt", "icon", "temperature", "wind", "humidity", "rain_probability"}
+
+
+def _local(epoch_or_utc):
+    if isinstance(epoch_or_utc, datetime):
+        return epoch_or_utc.astimezone().replace(tzinfo=None)
+    return datetime.fromtimestamp(epoch_or_utc)
+
+
+def _assert_tomorrows_hours(hours, expected):
+    assert expected
+    assert [h["dt"] for h in hours] == expected
+    assert all(set(h) == HOUR_KEYS for h in hours)
+
+
+def test_accuweather_gives_the_hours_it_has_for_tomorrow(accuweather_endpoints, fixtures_dir):
+    fixture = _load(fixtures_dir, "accuweather_hourly.json")
+    with freeze_time("2025-05-21 12:00:00"):
+        hours = AccuweatherService(apikey="key", location="Cork", num_hours=0).get_tomorrow_hourly_forecast()
+        expected = [t for t in (_local(e["EpochDateTime"]) for e in fixture) if t.date() == datetime(2025, 5, 22).date()]
+    _assert_tomorrows_hours(hours, expected)
+
+
+def test_openweathermap_gives_tomorrows_3_hour_steps(openweathermap_endpoints, fixtures_dir):
+    fixture = _load(fixtures_dir, "openweathermap_forecast.json")
+    with freeze_time("2025-05-21 12:00:00"):
+        svc = OpenWeatherMapService(apikey="key", location="Cork", num_hours=0)
+        hours = svc.get_tomorrow_hourly_forecast()
+        expected = [t for t in (_local(e["dt"]) for e in fixture["list"]) if t.date() == datetime(2025, 5, 22).date()]
+    _assert_tomorrows_hours(hours, expected)
+
+
+def test_openmeteo_gives_every_hour_of_tomorrow(fixtures_dir):
+    forecast = _load(fixtures_dir, "openmeteo_forecast.json")
+    forecast["current"]["time"] = "2026-06-13T10:00"      # the fixture's hours are then tomorrow's
+    with responses.RequestsMock() as rsps:
+        rsps.add(rsps.GET, re.compile(r"https://geocoding-api\.open-meteo\.com/.*"),
+                 json=_load(fixtures_dir, "openmeteo_geocoding.json"))
+        rsps.add(rsps.GET, re.compile(r"https://api\.open-meteo\.com/v1/forecast.*"), json=forecast)
+        hours = OpenMeteoService(location="Dublin", num_hours=0).get_tomorrow_hourly_forecast()
+    _assert_tomorrows_hours(hours, [datetime(2026, 6, 14, h) for h in range(9, 23)])
+
+
+def test_meteireann_gives_tomorrows_hours(meteirann_endpoints):
+    hours = MetEireannService(location="Dublin", num_hours=0).get_tomorrow_hourly_forecast()
+    tomorrow = datetime(2026, 6, 15).date()
+    expected = [_local(datetime(2026, 6, 15, h, tzinfo=timezone.utc)) for h in (6, 12, 18)]
+    assert all(h["dt"].date() == tomorrow for h in hours)
+    assert set(expected) <= {h["dt"] for h in hours}
+    assert all(set(h) == HOUR_KEYS for h in hours)
+
+
+def test_mock_gives_every_hour_of_tomorrow():
+    with freeze_time("2026-11-13 20:00"):
+        hours = MockWeatherService(location="Cork", num_hours=0).get_tomorrow_hourly_forecast()
+    _assert_tomorrows_hours(hours, [datetime(2026, 11, 14, h) for h in range(24)])

@@ -108,7 +108,7 @@ docker run -d --restart unless-stopped -p 8080:8080 \
 | `current.png` | The weather now, today's summary, and the map | Any time |
 | `hourly.png` | The next hours: icon, temperature, wind and rain | Daytime |
 | `daily.png` | The next 5 days: icon, high and low, wind, rain and sun | Afternoon |
-| `tomorrow.png` | Tomorrow, in the layout of `today.png` | Evening |
+| `tomorrow.png` | Tomorrow: the day's forecast and events at the top, and in Classic the hours from 6am below | Evening |
 
 Each page shows the map at the top, or today's photo when it has photos ([Pages](#pages)).
 

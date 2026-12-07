@@ -13,7 +13,8 @@ REQUEST_TIMEOUT_S = 20
 # The waits before the second and third tries. Three timeouts and these waits fit
 # inside the default server.regen_lead_seconds.
 RETRY_WAITS_S = (5, 20)
-DATASET_NAMES = ("current_conditions", "daily_summary", "hourly_forecasts", "daily_forecasts")
+DATASET_NAMES = ("current_conditions", "daily_summary", "hourly_forecasts", "daily_forecasts",
+                 "tomorrow_hourly_forecasts")
 SKIES = ("clear", "light", "partly", "cloudy", "rain", "snow", "thunder", "fog")
 
 
@@ -68,12 +69,13 @@ class DeferredWeather(DataSource):
 
 
 class WeatherService(DataSource):
-    """A weather provider, exposed to pages as four named datasets.
+    """A weather provider, exposed to pages as five named datasets.
 
-    Subclasses implement the four ``get_*`` methods. ``datasets()`` maps them
+    Subclasses implement the five ``get_*`` methods. ``datasets()`` maps them
     to the names the views declare in ``Page.requires``:
 
-        current_conditions, daily_summary, hourly_forecasts, daily_forecasts
+        current_conditions, daily_summary, hourly_forecasts, daily_forecasts,
+        tomorrow_hourly_forecasts
 
     Nothing is fetched until a page that needs it is regenerated.
 
@@ -147,6 +149,7 @@ class WeatherService(DataSource):
             "daily_summary": self.get_daily_summary,
             "hourly_forecasts": self.get_hourly_forecast,
             "daily_forecasts": self.get_5day_forecast,
+            "tomorrow_hourly_forecasts": self.get_tomorrow_hourly_forecast,
         }
 
     def invalidate(self):
@@ -183,4 +186,10 @@ class WeatherService(DataSource):
 
         Expected keys per entry: dt, icon, temperature (unit, value),
         wind (unit, value, direction_degrees), humidity, rain_probability.
+        """
+
+    @abstractmethod
+    def get_tomorrow_hourly_forecast(self) -> list:
+        """Return the entries the provider has for tomorrow, at the shortest steps
+        it offers, whatever ``num_hours`` is. Keys as ``get_hourly_forecast``.
         """
