@@ -738,3 +738,21 @@ def test_mock_gives_every_hour_of_tomorrow():
     with freeze_time("2026-11-13 20:00"):
         hours = MockWeatherService(location="Cork", num_hours=0).get_tomorrow_hourly_forecast()
     _assert_tomorrows_hours(hours, [datetime(2026, 11, 14, h) for h in range(24)])
+
+
+OPENWEATHERMAP_CODES = ["01", "02", "03", "04", "09", "10", "11", "13", "50"]
+
+
+@pytest.mark.parametrize("code", [c + t for c in OPENWEATHERMAP_CODES for t in "dn"])
+def test_openweathermap_maps_every_icon_code_to_an_existing_icon(openweathermap_endpoints, code):
+    svc = OpenWeatherMapService(apikey="fake-key", location="Cork", num_hours=6, metric=True)
+    icon = svc.get_icon(code)
+    assert icon, f"no icon for {code}"
+    assert (Path(__file__).parent.parent / "views" / "html" / icon).is_file()
+
+
+def test_every_providers_icon_files_exist():
+    root = Path(__file__).parent.parent
+    for path in root.glob("weather/*/icon-map.json"):
+        for icon in json.loads(path.read_text()).values():
+            assert (root / "views" / "html" / "icon" / icon).is_file(), (path.parent.name, icon)
