@@ -4,7 +4,9 @@
 
 /* ── Map: faint watermark behind the whole page ─────────────── */
 :root {
-  --banner-height: 150px;
+  --status-strip: 56px;
+  --banner-content-height: 150px;
+  --banner-height: calc(var(--banner-content-height) + var(--status-strip));
 }
 
 #map-container {
@@ -65,7 +67,8 @@ h4.numcircle,
 #top-banner {
   position: relative;
   z-index: 1;
-  height: var(--banner-height);
+  height: var(--banner-content-height);
+  margin-top: var(--status-strip) !important;
   display: flex;
   align-items: center;
   gap: 24px;

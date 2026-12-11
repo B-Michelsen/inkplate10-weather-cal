@@ -79,3 +79,12 @@ def test_tables_fill_the_page_below_the_banner(name, selector):
     sheet = css(name)
     assert "calc(100% - var(--banner-height))" in sheet
     assert selector in sheet
+
+
+def test_detailed_pages_leave_the_panels_version_and_battery_strip_clear():
+    sheet = css("detailed.css")
+    assert "--status-strip" in sheet
+    banner = sheet[sheet.index("#top-banner {"):].split("}")[0]
+    assert "margin-top: var(--status-strip)" in banner
+    root = sheet[sheet.index(":root"):].split("}")[0]
+    assert "--banner-height: calc(var(--banner-content-height) + var(--status-strip))" in root
